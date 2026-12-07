@@ -1,0 +1,105 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { toProgramBatches } from '../shared/js/programs.js';
+import { FALLBACK_PHONES, INTEREST_FORM_URL, PROGRAMS } from '../shared/js/config.js';
+import {
+  programSettings, mapsUrl, buildListModel, buildBatchModel,
+} from '../shared/js/program-page.js';
+
+const HEADER = ['program', 'batch', 'ended', 'first_day', 'last_day', 'created_at', 'teachers', 'venue', 'maps_link',
+  'slot1_label', 'slot1_time', 'slot1_link', 'slot2_label', 'slot2_time', 'slot2_link', 'phone_1', 'phone_2'];
+
+function row(o = {}) {
+  const v = {
+    program: 'hp', batch: 'dec-rohini', ended: '', first_day: '2026-12-24', last_day: '2026-12-27',
+    created_at: '2026-12-01T10:00:00Z', teachers: 'A', venue: 'D 10, Parvana Vihar', maps_link: '',
+    slot1_label: 'Morning', slot1_time: '6 – 9 AM', slot1_link: 'https://reg/1',
+    slot2_label: '', slot2_time: '', slot2_link: '', phone_1: '111', phone_2: '', ...o,
+  };
+  return HEADER.map((h) => v[h]);
+}
+const batches = (...rows) => toProgramBatches([HEADER, ...rows]);
+const TODAY = '2026-12-10';
+
+test('list: two upcoming hp batches, soonest first, ssp batch not shown', () => {
+  const b = batches(
+    row({ batch: 'jan', first_day: '2027-01-15', last_day: '2027-01-17' }),
+    row({ batch: 'dec' }),
+    row({ program: 'ssp', batch: 'ssp-1' }),
+  );
+  const m = buildListModel('hp', b, {}, TODAY);
+  assert.equal(m.kind, 'list');
+  assert.deepEqual(m.cards.map((c) => c.detailsHref), ['/hp/?batch=dec', '/hp/?batch=jan']);
+  assert.equal(m.cards[0].dates, '24th to 27th December 2026');
+  assert.equal(m.cards[0].days, 'Thursday to Sunday');
+  assert.equal(m.forLine, PROGRAMS.hp.forLine);
+});
+
+test('list: two slots give two Register buttons with their own links', () => {
+  const b = batches(row({ slot2_label: 'Evening', slot2_time: '6 – 9 PM', slot2_link: 'https://reg/2' }));
+  const m = buildListModel('hp', b, {}, TODAY);
+  assert.deepEqual(m.cards[0].slots.map((s) => s.link), ['https://reg/1', 'https://reg/2']);
+});
+
+test('list: nothing upcoming → no cards, fallback phones; yesplus interest is primary', () => {
+  const hp = buildListModel('hp', batches(row({ last_day: '2026-12-01', first_day: '2026-11-28' })), {}, TODAY);
+  assert.deepEqual(hp.cards, []);
+  assert.deepEqual(hp.phones, FALLBACK_PHONES);
+  const y = buildListModel('yesplus', batches(), {}, TODAY);
+  assert.equal(y.interest.primary, true);
+  assert.equal(y.interest.url, INTEREST_FORM_URL);
+});
+
+test('list: yesplus with dates → interest present, primary false; hp list has no interest', () => {
+  const b = batches(row({ program: 'yesplus', batch: 'y1' }));
+  const y = buildListModel('yesplus', b, {}, TODAY);
+  assert.equal(y.cards.length, 1);
+  assert.equal(y.interest.primary, false);
+  assert.equal('interest' in buildListModel('hp', batches(row()), {}, TODAY), false);
+});
+
+test('list: failed fetch (batches null) → no cards, fallback phones', () => {
+  const m = buildListModel('hp', null, {}, TODAY);
+  assert.deepEqual(m.cards, []);
+  assert.deepEqual(m.phones, FALLBACK_PHONES);
+});
+
+test('list: phones come from the next batch when it has them', () => {
+  const m = buildListModel('hp', batches(row({ phone_1: '555', phone_2: '666' })), {}, TODAY);
+  assert.deepEqual(m.phones, ['555', '666']);
+});
+
+test('batch: hp shows the health note; ssp does not', () => {
+  const hp = buildBatchModel('hp', batches(row()), {}, 'dec-rohini', TODAY);
+  assert.equal(hp.kind, 'batch');
+  assert.equal(hp.healthNote, PROGRAMS.hp.healthNote);
+  assert.deepEqual(hp.takeaways, PROGRAMS.hp.takeaways);
+  const ssp = buildBatchModel('ssp', batches(row({ program: 'ssp' })), {}, 'dec-rohini', TODAY);
+  assert.equal(ssp.healthNote, undefined);
+});
+
+test('batch: the day after the last day → ended, own phones', () => {
+  const m = buildBatchModel('hp', batches(row({ phone_1: '777' })), {}, 'dec-rohini', '2026-12-28');
+  assert.equal(m.kind, 'ended');
+  assert.equal(m.message, 'This program has ended.');
+  assert.deepEqual(m.phones, ['777']);
+});
+
+test('batch: unknown name → kind unknown, fallback phones', () => {
+  const m = buildBatchModel('hp', batches(row()), {}, 'nope', TODAY);
+  assert.equal(m.kind, 'unknown');
+  assert.deepEqual(m.phones, FALLBACK_PHONES);
+});
+
+test('mapsUrl uses the pasted link, else a search for the venue', () => {
+  assert.equal(mapsUrl({ mapsLink: 'https://tiny.cc/x', venue: 'V' }), 'https://tiny.cc/x');
+  assert.equal(mapsUrl({ mapsLink: '', venue: 'D 10, Rohini' }),
+    'https://www.google.com/maps/search/?api=1&query=D%2010%2C%20Rohini');
+});
+
+test('programSettings: Settings row overrides defaults; blank row keeps defaults', () => {
+  const s = { hp: { forLine: 'Custom', interestForm: 'https://f' }, ssp: { forLine: '', interestForm: '' } };
+  assert.deepEqual(programSettings('hp', s), { forLine: 'Custom', interestForm: 'https://f' });
+  assert.deepEqual(programSettings('ssp', s), { forLine: PROGRAMS.ssp.forLine, interestForm: INTEREST_FORM_URL });
+  assert.deepEqual(programSettings('hp', null), { forLine: PROGRAMS.hp.forLine, interestForm: INTEREST_FORM_URL });
+});

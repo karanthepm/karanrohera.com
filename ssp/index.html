@@ -17,8 +17,12 @@
       <p class="credit">Photo: Howard Walsh / Unsplash</p>
     </footer>
     <noscript>
-      <p class="fallback">Please call the numbers below to register.</p>
+      <p class="fallback">Please call the numbers above to register.</p>
     </noscript>
   </div>
+  <script type="module">
+    import { startProgramPage } from "/shared/js/program-page.js";
+    startProgramPage(document.getElementById("app"), "ssp");
+  </script>
 </body>
 </html>

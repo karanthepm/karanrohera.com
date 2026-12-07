@@ -9,8 +9,8 @@ a { text-decoration: none; }
 .page { position: relative; max-width: 480px; margin: 0 auto; min-height: 100vh; }
 /* Logo is static in each shell; it floats over the top of the hero that JS renders into #app. */
 .shell-logo { position: absolute; top: 18px; left: 50%; transform: translateX(-50%); z-index: 1; }
-.shell-logo + main .hero { padding-top: 85px; }
-.loading { padding: 30px 18px; text-align: center; }
+.shell-logo + main .hero { padding-top: 91px; }
+.loading { padding: 100px 18px 30px; text-align: center; }
 
 .hero { position: relative; padding: 18px 18px 22px; text-align: center; background-size: cover; background-position: center; }
 .logo-plate { display: inline-block; background: rgba(255,255,255,.92); border-radius: 12px; padding: 6px 10px; width: 150px; }
@@ -55,3 +55,4 @@ li { margin: 3px 0; }
 .contact[hidden] { display: none; }
 .credit { font-size: .82rem; opacity: .8; margin: 8px 18px 0; padding-bottom: 24px; }
 noscript .fallback { padding: 18px; text-align: center; }
+.body .contact { margin-left: 0; margin-right: 0; }
