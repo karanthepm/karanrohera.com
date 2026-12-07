@@ -1,2 +1,3 @@
 # karanthepm.github.io
-Karan's site: program pages in folders; home page reserved
+
+Karan's site. Program pages live in folders; the home page is reserved.
