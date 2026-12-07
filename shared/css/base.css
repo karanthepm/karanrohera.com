@@ -88,3 +88,4 @@ noscript .fallback { padding: 18px; text-align: center; }
 .up .status.error, .up .errors { color: #B3261E; }
 .up .status.ok { color: #0B6A69; }
 .up .errors { margin: 4px 0 12px; font-size: .9rem; }
+.up .settings > h2:first-child { margin-top: 0; }

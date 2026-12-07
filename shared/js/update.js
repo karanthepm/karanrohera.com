@@ -1,7 +1,6 @@
 import { SAVE_URL, PROGRAMS, PROGRAM_ORDER, INTEREST_FORM_URL } from './config.js';
-import { isIsoDate, todayInIndia } from './dates.js';
+import { isIsoDate, todayInIndia, datesText } from './dates.js';
 import { parseCsv } from './csv.js';
-import { isUpcoming } from './programs.js';
 import { el } from './program-page.js';
 
 // ---- Pure rules: no DOM ----
@@ -44,8 +43,9 @@ const RESERVED_NAMES = ['share', 'update', 'assets', 'css', 'js', 'docs', 'index
 
 const trimmed = (values, field) => (values[field] ?? '').trim();
 
-// Running = not ended and not past its last day (same program only).
-const isRunning = (row, today) => isUpcoming({ firstDay: row.first_day, lastDay: row.last_day, ended: row.ended }, today);
+// Running = not ended and not past its last day. Same as isProgramRunning_ in apps-script/Code.gs
+// (the first day is not checked, so a hand-edited row with a broken first day stays editable).
+const isRunning = (row, today) => row.ended === '' && isIsoDate(row.last_day) && today <= row.last_day;
 
 function nameError(name, program, batches, today) {
   if (name === '') return 'Please type a link name.';
@@ -119,6 +119,16 @@ export function splitBatches(rows, program, today) {
 }
 
 // ---- Talking to the save script ----
+
+// 'mock' = pretend script over the sample files; 'blocked' = sample data without the mock (the real
+// script must never be called); 'real' = no data parameter.
+export function modeFor(params) {
+  if (!params.has('data')) return 'real';
+  return params.get('data') === 'sample' && params.get('mock') === '1' ? 'mock' : 'blocked';
+}
+
+export const programsBody = (passcode, action, extra = {}) => ({ passcode, tab: 'programs', action, ...extra });
+export const settingsBody = (passcode, action, extra = {}) => ({ passcode, tab: 'settings', action, ...extra });
 
 const NETWORK_ERROR = 'Could not reach Google. Check your internet and try again.';
 
@@ -203,7 +213,12 @@ function textInput(value, type = 'text') {
 // anywhere); &today=YYYY-MM-DD previews another day. Without mock the page talks to the real script.
 export async function startUpdate(root) {
   const params = new URLSearchParams(location.search);
-  const mock = params.get('data') === 'sample' && params.get('mock') === '1';
+  const mode = modeFor(params);
+  if (mode === 'blocked') {
+    root.replaceChildren(el('p', 'status error', 'Sample data needs &mock=1 in the address.'));
+    return;
+  }
+  const mock = mode === 'mock';
   const today = mock && isIsoDate(params.get('today')) ? params.get('today') : todayInIndia();
   const sampleQuery = mock ? '&data=sample' : '';
 
@@ -218,9 +233,9 @@ export async function startUpdate(root) {
     send = (body) => callScript(SAVE_URL, body);
   }
 
-  const state = { passcode: '', rows: [], notice: null };
-  const api = (body) => send({ passcode: state.passcode, ...body });
-  const programsApi = (action, extra) => api({ tab: 'programs', action, ...extra });
+  const state = { passcode: '', rows: [], settings: null };
+  const programsApi = (action, extra) => send(programsBody(state.passcode, action, extra));
+  const settingsApi = (action, extra) => send(settingsBody(state.passcode, action, extra));
 
   const show = (...nodes) => {
     root.replaceChildren(...nodes);
@@ -294,7 +309,7 @@ export async function startUpdate(root) {
     if (running.length + ended.length === 0) nodes.push(el('p', 'meta', 'No batches yet.'));
     for (const batch of running) nodes.push(batchCard(key, batch, false));
     for (const batch of ended) nodes.push(batchCard(key, batch, true));
-    const settings = el('section', 'card');
+    const settings = el('section', 'card settings');
     nodes.push(settings);
     show(...nodes);
     renderSettings(key, settings);
@@ -303,8 +318,10 @@ export async function startUpdate(root) {
   function batchCard(key, batch, isEnded) {
     const card = el('section', `card${isEnded ? ' ended' : ''}`);
     card.append(el('h3', 'card-title', batch.batch));
-    const when = `${batch.first_day} to ${batch.last_day}`;
-    card.append(el('p', 'meta', isEnded ? `${when} · ended` : when));
+    const when = isIsoDate(batch.first_day) && isIsoDate(batch.last_day) && batch.first_day <= batch.last_day
+      ? datesText(batch.first_day, batch.last_day) : `${batch.first_day} to ${batch.last_day}`;
+    const suffix = batch.ended !== '' ? ' · ended' : isEnded ? ' · finished' : '';
+    card.append(el('p', 'meta', `${when}${suffix}`));
     if (isEnded) return card;
     const row = el('div', 'buttons');
     row.append(
@@ -336,11 +353,11 @@ export async function startUpdate(root) {
   function renderStartFrom(key) {
     const { running, ended } = splitBatches(state.rows, key, today);
     const select = document.createElement('select');
-    for (const batch of [...running, ...ended]) select.append(new Option(batch.batch, batch.batch));
+    const sources = [...running, ...ended];
+    sources.forEach((batch, i) => select.append(new Option(batch.batch, String(i))));
     select.append(new Option('Blank', BLANK));
     const next = button('Next', 'primary', () => {
-      const source = state.rows.filter((r) => r.program === key && r.batch === select.value).pop();
-      renderForm(key, null, draftFrom(select.value === BLANK ? null : source));
+      renderForm(key, null, draftFrom(select.value === BLANK ? null : sources[Number(select.value)]));
     });
     const actions = el('div', 'actions');
     actions.append(next, button('Cancel', 'outline', () => renderProgram(key)));
@@ -418,16 +435,20 @@ export async function startUpdate(root) {
     card.append(el('h2', '', 'Program settings'));
     const loading = status('Loading settings…');
     card.append(loading);
-    const reply = await api({ tab: 'settings', action: 'list' });
-    loading.remove();
-    if (!reply.ok) {
-      card.append(status(reply.error, 'error'));
-      return;
+    if (state.settings === null) {
+      const reply = await settingsApi('list');
+      if (reply.ok) state.settings = reply.rows;
+      else {
+        loading.remove();
+        card.append(status(reply.error, 'error'));
+        return;
+      }
     }
-    const current = reply.rows.filter((r) => r.program === key).pop() ?? {};
+    loading.remove();
+    const current = state.settings.filter((r) => r.program === key).pop() ?? {};
     const forInput = textInput(current.for_line ?? '');
     forInput.placeholder = PROGRAMS[key].forLine;
-    const form = el('form', 'panel');
+    const form = el('form');
     form.append(fieldRow('Who it’s for (blank = the standard line)', forInput));
     let formInput = null;
     if (PROGRAMS[key].interest) {
@@ -453,8 +474,11 @@ export async function startUpdate(root) {
       save.disabled = true;
       line.className = 'status';
       line.textContent = 'Saving…';
-      const saved = await api({ tab: 'settings', action: 'update', program: key, values });
+      const saved = await settingsApi('update', { program: key, values });
       save.disabled = false;
+      if (saved.ok) {
+        state.settings = [...state.settings.filter((r) => r.program !== key), { program: key, for_line: '', interest_form: '', ...current, ...values }];
+      }
       line.className = `status ${saved.ok ? 'ok' : 'error'}`;
       line.textContent = saved.ok ? `Saved. ${SAVED_NOTE}` : saved.error;
     });

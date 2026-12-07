@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   BATCH_FIELDS, REQUIRED_FIELDS, batchErrors, draftFrom, changedValues, callScript, splitBatches,
+  modeFor, programsBody, settingsBody,
 } from '../shared/js/update.js';
 
 const TODAY = '2026-12-08';
@@ -139,13 +140,15 @@ test('splitBatches: this program only, running first by first day, ended newest 
   assert.deepEqual(ended.map((r) => r.batch), ['old-b', 'old-a']);
 });
 
-test('callScript sends tab and program in the body', async () => {
+test('callScript sends tab and program in the body (bodies built by programsBody / settingsBody)', async () => {
   let seen;
   const fetchFn = async (url, init) => {
     seen = { url, init };
     return { text: async () => JSON.stringify({ ok: true, rows: [] }) };
   };
-  const body = { passcode: 'p', tab: 'programs', action: 'end', program: 'hp', batch: 'dec-rohini' };
+  const body = programsBody('p', 'end', { program: 'hp', batch: 'dec-rohini' });
+  assert.equal(body.tab, 'programs');
+  assert.equal(body.program, 'hp');
   const reply = await callScript('https://script.example/exec', body, fetchFn);
   assert.equal(reply.ok, true);
   assert.equal(seen.url, 'https://script.example/exec');
@@ -161,4 +164,29 @@ test('callScript turns failures into plain messages', async () => {
   assert.equal(junk.error, 'Google sent an unexpected reply. Try again in a minute.');
   const no = await callScript('u', {}, async () => ({ text: async () => JSON.stringify({ ok: false, error: 'Wrong passcode.' }) }));
   assert.deepEqual(no, { ok: false, error: 'Wrong passcode.' });
+});
+
+test('request bodies carry passcode, tab and action', () => {
+  assert.deepEqual(programsBody('p', 'list'), { passcode: 'p', tab: 'programs', action: 'list' });
+  assert.deepEqual(settingsBody('p', 'update', { program: 'yesplus', values: { for_line: 'x' } }),
+    { passcode: 'p', tab: 'settings', action: 'update', program: 'yesplus', values: { for_line: 'x' } });
+});
+
+test('modeFor: sample data never reaches the real script', () => {
+  const mode = (q) => modeFor(new URLSearchParams(q));
+  assert.equal(mode(''), 'real');
+  assert.equal(mode('data=sample&mock=1'), 'mock');
+  assert.equal(mode('data=sample'), 'blocked');
+  assert.equal(mode('data=sample&mock=0'), 'blocked');
+  assert.equal(mode('data=other&mock=1'), 'blocked');
+  assert.equal(mode('mock=1'), 'real');
+});
+
+test('running matches the script: not ended and last day not past, first day not checked', () => {
+  const broken = row('hp', 'broken', { first_day: 'oops' });
+  const { running } = splitBatches([broken], 'hp', TODAY);
+  assert.deepEqual(running.map((r) => r.batch), ['broken']);
+  assert.deepEqual(check({}, { batches: [broken], name: 'broken' }), ['"broken" is already used by a running batch.']);
+  const finished = row('hp', 'done', { last_day: '2026-12-07' });
+  assert.deepEqual(splitBatches([finished], 'hp', TODAY).ended.map((r) => r.batch), ['done']);
 });
