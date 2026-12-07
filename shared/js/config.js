@@ -21,6 +21,7 @@ export const PROGRAMS = {
     path: '/hp/',
     name: 'Happiness Program',
     forLine: 'Offline · for adults, 18+',
+    coverFor: 'Adults, 18+',
     doLine: 'Sudarshan Kriya breathing, meditation, gentle yoga',
     takeaways: [
       'Relax deeper with meditation, yoga and breathwork',
@@ -38,6 +39,7 @@ export const PROGRAMS = {
     path: '/ssp/',
     name: 'Sahaj Samadhi Meditation',
     forLine: 'Offline · for adults, 18+',
+    coverFor: 'Adults, 18+',
     takeaways: [
       'Calms the mind',
       'Overcome stress',
@@ -54,6 +56,7 @@ export const PROGRAMS = {
     name: 'YES!+ / HPY',
     fullName: 'Happiness Program for Youth',
     forLine: 'College students and youth, 18–30',
+    coverFor: 'Happiness Program for Youth · college students and youth, 18–30',
     doLine: 'Breathwork, meditation, discussions, group activities',
     takeaways: [
       'Tools to handle stress and pressure',

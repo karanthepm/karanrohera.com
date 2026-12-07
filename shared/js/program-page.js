@@ -22,9 +22,9 @@ export function mapsUrl(batch) {
   return batch.mapsLink || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(batch.venue)}`;
 }
 
-const COMING_SOON = 'New dates coming soon.';
+export const COMING_SOON = 'New dates coming soon.';
 
-function interestModel(url, primary) {
+export function interestModel(url, primary) {
   return primary
     ? { url, primary, text: COMING_SOON, button: 'Register your interest' }
     : {
@@ -103,14 +103,14 @@ function safeHref(url) {
   return `https://${url}`;
 }
 
-function el(tag, className, text) {
+export function el(tag, className, text) {
   const node = document.createElement(tag);
   if (className) node.className = className;
   if (text !== undefined) node.textContent = text;
   return node;
 }
 
-function link(className, text, href, newTab) {
+export function link(className, text, href, newTab) {
   const a = el('a', className, text);
   a.href = safeHref(href);
   if (newTab) {
@@ -163,7 +163,7 @@ function renderHero(model) {
   return hero;
 }
 
-function renderPhones(phones) {
+export function renderPhones(phones) {
   const box = el('p', 'contact', 'Call ');
   phones.forEach((phone, i) => {
     if (i > 0) box.append(' | ');
@@ -174,7 +174,7 @@ function renderPhones(phones) {
   return box;
 }
 
-function renderInterest(interest) {
+export function renderInterest(interest) {
   const box = el('div', 'interest');
   const text = el('div');
   if (interest.title) text.append(el('p', '', interest.title));
