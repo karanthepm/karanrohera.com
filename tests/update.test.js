@@ -1,0 +1,164 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  BATCH_FIELDS, REQUIRED_FIELDS, batchErrors, draftFrom, changedValues, callScript, splitBatches,
+} from '../shared/js/update.js';
+
+const TODAY = '2026-12-08';
+
+const VALID = {
+  first_day: '2026-12-24', last_day: '2026-12-27', teachers: 'A Teacher', venue: 'Rohini',
+  maps_link: '', slot1_label: '', slot1_time: '6 – 9 PM', slot1_link: 'https://example.com/r',
+  slot2_label: '', slot2_time: '', slot2_link: '', phone_1: '9716030423', phone_2: '',
+};
+
+const row = (program, batch, extra = {}) => ({
+  program, batch, ended: '', first_day: '2026-12-24', last_day: '2026-12-27', created_at: '2026-12-01T10:00:00Z', ...extra,
+});
+
+const check = (over = {}, options = {}) => batchErrors({ ...VALID, ...over }, {
+  isNew: true, name: 'dec-rohini', program: 'hp', batches: [], today: TODAY, ...options,
+});
+
+test('field order and required fields', () => {
+  assert.deepEqual(BATCH_FIELDS, [
+    'first_day', 'last_day', 'teachers', 'venue', 'maps_link', 'slot1_label', 'slot1_time', 'slot1_link',
+    'slot2_label', 'slot2_time', 'slot2_link', 'phone_1', 'phone_2',
+  ]);
+  assert.deepEqual(REQUIRED_FIELDS, ['first_day', 'last_day', 'teachers', 'venue', 'slot1_time', 'slot1_link', 'phone_1']);
+});
+
+test('a valid new batch has no errors', () => {
+  assert.deepEqual(check(), []);
+});
+
+test('new batch needs a name', () => {
+  assert.deepEqual(check({}, { name: '  ' }), ['Please type a link name.']);
+});
+
+test('name rules as ip (small letters, numbers, dashes)', () => {
+  const rule = 'Use only small letters, numbers and dashes (no dash at the start or end), up to 40 characters.';
+  assert.deepEqual(check({}, { name: 'Dec Rohini' }), [rule]);
+  assert.deepEqual(check({}, { name: '-dec' }), [rule]);
+  assert.deepEqual(check({}, { name: 'dec-' }), [rule]);
+  assert.deepEqual(check({}, { name: 'a'.repeat(41) }), [rule]);
+  assert.deepEqual(check({}, { name: 'a'.repeat(40) }), []);
+  assert.deepEqual(check({}, { name: 'update' }), ['"update" is used by the website itself. Please pick another name.']);
+});
+
+test('same running name in the same program refused, in another program allowed', () => {
+  const batches = [row('hp', 'dec-rohini')];
+  assert.deepEqual(check({}, { batches }), ['"dec-rohini" is already used by a running batch.']);
+  assert.deepEqual(check({}, { batches, program: 'ssp' }), []);
+  const ended = [row('hp', 'dec-rohini', { ended: '2026-12-02' }), row('hp', 'dec-rohini', { last_day: '2026-12-01' })];
+  assert.deepEqual(check({}, { batches: ended }), []);
+});
+
+test('last day before first day refused', () => {
+  assert.deepEqual(check({ first_day: '2026-12-27', last_day: '2026-12-24' }),
+    ['The last day is before the first day. Please check the dates.']);
+});
+
+test('missing dates refused', () => {
+  assert.deepEqual(check({ first_day: '' }), ['Please choose the first day of the program.']);
+  assert.deepEqual(check({ last_day: '' }), ['Please choose the last day of the program.']);
+});
+
+test('last day in the past refused for a new batch', () => {
+  const past = { first_day: '2026-12-01', last_day: '2026-12-05' };
+  assert.deepEqual(check(past), ["This last day has already passed. Pick the program's real last day."]);
+  assert.deepEqual(check({ last_day: TODAY, first_day: TODAY }), []);
+});
+
+test('editing a running batch with unchanged dates is not refused for dates', () => {
+  const loaded = { ...VALID, first_day: '2026-12-01', last_day: '2026-12-08' };
+  const options = { isNew: false, loaded, today: '2026-12-08' };
+  assert.deepEqual(check({ ...loaded }, options), []);
+  assert.deepEqual(check({ ...loaded, last_day: '2026-12-05' }, options),
+    ["This last day has already passed. Pick the program's real last day."]);
+});
+
+test('required fields are named when blank', () => {
+  const errors = check({ teachers: '', venue: ' ', slot1_time: '', slot1_link: '', phone_1: '' });
+  assert.deepEqual(errors, [
+    'Please fill in Teachers.', 'Please fill in Venue.', 'Please fill in Slot 1 time.',
+    'Please fill in Slot 1 Register link.', 'Please fill in Phone 1.',
+  ]);
+});
+
+test('slot 2 needs both time and link or neither', () => {
+  const need = 'Slot 2 needs both a time and a Register link, or neither.';
+  assert.deepEqual(check({ slot2_time: '6 PM' }), [need]);
+  assert.deepEqual(check({ slot2_link: 'https://example.com/b' }), [need]);
+  assert.deepEqual(check({ slot2_time: '6 PM', slot2_link: 'https://example.com/b' }), []);
+});
+
+test('link fields must look like links (http/https, or aolt.in/…, tiny.cc/…)', () => {
+  for (const good of ['https://example.com/x', 'http://example.com', 'aolt.in/1054337', 'tiny.cc/aolsec9']) {
+    assert.deepEqual(check({ slot1_link: good }), [], good);
+  }
+  for (const bad of ['example.com/x', 'javascript:alert(1)', 'https://', 'ftp://x.com/a', 'https://a b.com']) {
+    assert.deepEqual(check({ slot1_link: bad }), ['Slot 1 Register link must be a web link (https://…) or a short link such as aolt.in/… or tiny.cc/….'], bad);
+  }
+  assert.deepEqual(check({ maps_link: 'nonsense' }),
+    ['Google Maps link must be a web link (https://…) or a short link such as aolt.in/… or tiny.cc/….']);
+  assert.deepEqual(check({ maps_link: 'tiny.cc/aolsec9' }), []);
+});
+
+test('draftFrom copies venue, slots, phones but not dates or name', () => {
+  const batch = { ...VALID, program: 'hp', batch: 'dec-rohini', ended: '', created_at: 'x', slot2_time: '6 PM', slot2_link: 'aolt.in/2', phone_2: '98' };
+  const draft = draftFrom(batch);
+  assert.equal(draft.venue, 'Rohini');
+  assert.equal(draft.teachers, 'A Teacher');
+  assert.equal(draft.slot1_time, '6 – 9 PM');
+  assert.equal(draft.slot2_link, 'aolt.in/2');
+  assert.equal(draft.phone_1, '9716030423');
+  assert.equal(draft.phone_2, '98');
+  assert.equal(draft.first_day, '');
+  assert.equal(draft.last_day, '');
+  assert.deepEqual(Object.keys(draft), BATCH_FIELDS);
+  assert.deepEqual(draftFrom(null), Object.fromEntries(BATCH_FIELDS.map((k) => [k, ''])));
+});
+
+test('changedValues returns only fields that differ', () => {
+  assert.deepEqual(changedValues(VALID, { ...VALID }), {});
+  assert.deepEqual(changedValues(VALID, { ...VALID, venue: 'New place', phone_2: '98' }), { venue: 'New place', phone_2: '98' });
+  assert.deepEqual(changedValues(VALID, { ...VALID, venue: ' Rohini ' }), {});
+});
+
+test('splitBatches: this program only, running first by first day, ended newest first', () => {
+  const rows = [
+    row('hp', 'late', { first_day: '2027-01-15', last_day: '2027-01-17' }),
+    row('hp', 'soon'),
+    row('hp', 'old-a', { last_day: '2026-11-15', created_at: '2026-11-01T00:00:00Z' }),
+    row('hp', 'old-b', { ended: '2026-12-02', created_at: '2026-11-20T00:00:00Z' }),
+    row('ssp', 'other'),
+  ];
+  const { running, ended } = splitBatches(rows, 'hp', TODAY);
+  assert.deepEqual(running.map((r) => r.batch), ['soon', 'late']);
+  assert.deepEqual(ended.map((r) => r.batch), ['old-b', 'old-a']);
+});
+
+test('callScript sends tab and program in the body', async () => {
+  let seen;
+  const fetchFn = async (url, init) => {
+    seen = { url, init };
+    return { text: async () => JSON.stringify({ ok: true, rows: [] }) };
+  };
+  const body = { passcode: 'p', tab: 'programs', action: 'end', program: 'hp', batch: 'dec-rohini' };
+  const reply = await callScript('https://script.example/exec', body, fetchFn);
+  assert.equal(reply.ok, true);
+  assert.equal(seen.url, 'https://script.example/exec');
+  assert.equal(seen.init.method, 'POST');
+  assert.equal(seen.init.headers['Content-Type'], 'text/plain;charset=utf-8');
+  assert.deepEqual(JSON.parse(seen.init.body), body);
+});
+
+test('callScript turns failures into plain messages', async () => {
+  const down = await callScript('u', {}, async () => { throw new Error('x'); });
+  assert.deepEqual(down, { ok: false, error: 'Could not reach Google. Check your internet and try again.' });
+  const junk = await callScript('u', {}, async () => ({ text: async () => '<html>' }));
+  assert.equal(junk.error, 'Google sent an unexpected reply. Try again in a minute.');
+  const no = await callScript('u', {}, async () => ({ text: async () => JSON.stringify({ ok: false, error: 'Wrong passcode.' }) }));
+  assert.deepEqual(no, { ok: false, error: 'Wrong passcode.' });
+});
