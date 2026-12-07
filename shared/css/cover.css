@@ -1,0 +1,43 @@
+/* Cover page /aolprograms: one tile per program, each in its own look. Body class is "cv". */
+.cv { background: linear-gradient(180deg, #FFF6D9 0%, #FFFFFF 30%) no-repeat; color: #23255E; }
+.cv .page { padding: 22px 16px 28px; }
+.cv .logo { display: block; width: 190px; margin: 0 auto; }
+.cv h1 { font-family: "Marcellus", serif; font-weight: 400; font-size: 1.75rem; line-height: 1.15; text-align: center; margin: 10px 0 2px; }
+.cv .place { text-align: center; margin: 0 0 6px; font-size: .95rem; color: #4A4C7A; }
+.tile { border-radius: 18px; overflow: hidden; margin: 16px 0; background: #fff; box-shadow: 0 6px 20px rgba(35,37,94,.12); }
+.tile .band { padding: 14px 14px 12px; background-size: cover; background-position: center; }
+.tile .name { margin: 0; font-size: 1.35rem; line-height: 1.1; }
+.tile .for { margin: 3px 0 0; font-size: .88rem; }
+.tile .inner { padding: 12px 14px 14px; }
+.tile .when { margin: 0; font-weight: 700; }
+.tile .where { margin: 2px 0 0; font-size: .88rem; color: #4A4C7A; }
+.tile .row { display: flex; align-items: center; justify-content: space-between; gap: 8px; border-top: 1px solid #EEE; padding-top: 8px; margin-top: 8px; }
+.tile .time { margin: 0; font-weight: 700; }
+.tile .btn { padding: 8px 16px; font-size: .9rem; color: #fff; }
+.tile .more { display: inline-block; margin-top: 10px; font-size: .88rem; font-weight: 700; }
+.tile .empty { margin: 0; font-size: .92rem; }
+
+.tile.ip .band { background: linear-gradient(180deg, #9FD3F2, #E6F6FF); color: #0B2A4A; }
+.tile.ip .name { font-weight: 800; }
+.tile.ip .btn { background: #0B2A4A; }
+.tile.ip .more { color: #0B2A4A; }
+
+.tile.hp .band { color: #fff; background-image: linear-gradient(180deg, rgba(200,90,10,.55), rgba(35,37,94,.55)), url("/shared/assets/photos/hp-sunrise.jpg"); }
+.tile.hp .name { font-family: "Marcellus", serif; font-weight: 400; text-shadow: 0 1px 6px rgba(0,0,0,.4); }
+.tile.hp .btn { background: #23255E; }
+.tile.hp .more { color: #B8480B; }
+
+.tile.ssp .band { color: #F3F0FF; background-image: linear-gradient(180deg, rgba(24,30,64,.6), rgba(24,30,64,.8)), url("/shared/assets/photos/ssp-lake.jpg"); }
+.tile.ssp .name { font-family: "Cormorant Garamond", serif; font-weight: 600; font-size: 1.55rem; }
+.tile.ssp .btn { background: #3E3C8F; }
+.tile.ssp .more { color: #3E3C8F; }
+
+.tile.yes .band { color: #fff; background-image: linear-gradient(180deg, rgba(10,20,30,.25), rgba(10,20,30,.45)), url("/shared/assets/photos/yesplus-curves.jpg"); }
+.tile.yes .name { font-family: "Baloo 2", sans-serif; font-weight: 800; font-size: 1.9rem; text-shadow: 3px 3px 0 #C8283A; }
+.tile.yes .more { color: #0B6A69; }
+.tile.yes .btn { background: #C8283A; }
+.tile.yes .btn.ghost { background: #fff; color: #C8283A; border: 2px solid #C8283A; }
+
+.cv .contact { margin: 20px 0 0; border-top: 2px solid #F7C948; text-align: center; }
+.cv .contact a { color: #23255E; margin: 0 6px; }
+.cv .credit { margin: 8px 0 0; text-align: center; }
