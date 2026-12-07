@@ -1,6 +1,8 @@
-// Published CSVs (filled in Task 7 for the first two).
-export const PROGRAMS_CSV_URL = '';
-export const SETTINGS_CSV_URL = '';
+// Published CSVs of the Sheet's tabs (Sheet1 = Intuition, Programs, Settings).
+export const PROGRAMS_CSV_URL =
+  'https://docs.google.com/spreadsheets/d/e/2PACX-1vRUHPBTBw4UCXldx4UzmGErADMedUjASSt1GjwsZkVmPo2v27cVYbdQ8TIWJ5rRRclOpIILnHfaU5N8/pub?gid=684797983&single=true&output=csv';
+export const SETTINGS_CSV_URL =
+  'https://docs.google.com/spreadsheets/d/e/2PACX-1vRUHPBTBw4UCXldx4UzmGErADMedUjASSt1GjwsZkVmPo2v27cVYbdQ8TIWJ5rRRclOpIILnHfaU5N8/pub?gid=2085229866&single=true&output=csv';
 export const INTUITION_CSV_URL =
   'https://docs.google.com/spreadsheets/d/e/2PACX-1vRUHPBTBw4UCXldx4UzmGErADMedUjASSt1GjwsZkVmPo2v27cVYbdQ8TIWJ5rRRclOpIILnHfaU5N8/pub?gid=0&single=true&output=csv';
 
