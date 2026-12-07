@@ -86,7 +86,11 @@ export async function startShare(root, programKey) {
     return;
   }
   const { batches, today } = await loadProgramData(query);
-  const found = batches ? resolveProgramBatch(batches, programKey, name, today) : { status: 'unknown' };
+  if (batches === null) {
+    root.append(el('p', 'intro', 'Could not load the batches. Try again.'));
+    return;
+  }
+  const found = resolveProgramBatch(batches, programKey, name, today);
   if (found.status !== 'running') {
     root.append(el('p', 'intro', SHARE_HINT));
     return;
@@ -95,8 +99,6 @@ export async function startShare(root, programKey) {
   const body = el('div', 'body');
   body.append(el('h4', '', `${PROGRAMS[programKey].name} · ${found.batch.batch}`));
   const pre = el('pre', 'message-text', text);
-  pre.style.whiteSpace = 'pre-wrap';
-  pre.style.font = 'inherit';
   const status = el('p', 'status', '');
   const copy = el('button', 'btn ghost', 'Copy');
   copy.type = 'button';
@@ -118,7 +120,6 @@ export async function startShare(root, programKey) {
   send.target = '_blank';
   send.rel = 'noopener';
   const actions = el('div', 'actions');
-  actions.style.cssText = 'display:flex;gap:10px;flex-wrap:wrap;margin:16px 0';
   actions.append(copy, send);
   body.append(pre, actions, status);
   root.append(body);

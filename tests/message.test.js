@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { FALLBACK_PHONES } from '../shared/js/config.js';
 import { buildMessage, whatsappUrl } from '../shared/js/message.js';
 
 const HP_BATCH = {
@@ -114,4 +115,10 @@ test('no maps link falls back to a Google Maps search link', () => {
 
 test('whatsappUrl encodes the text', () => {
   assert.equal(whatsappUrl('a b\nc'), 'https://wa.me/?text=a%20b%0Ac');
+});
+
+test('a batch with no phones uses the fallback numbers', () => {
+  const [p1, p2] = FALLBACK_PHONES;
+  assert.ok(buildMessage('hp', { ...HP_BATCH, phones: [] }).endsWith(`Contact:  ${p1}, ${p2}`));
+  assert.ok(buildMessage('ssp', { ...SSP_BATCH, phones: [] }).endsWith(`Happy to help: ${p1} , ${p2}`));
 });
