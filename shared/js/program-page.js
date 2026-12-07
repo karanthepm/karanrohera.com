@@ -267,8 +267,8 @@ export function renderProgramPage(model, root) {
 
 const load = (url) => (url === '' ? Promise.resolve(null) : fetchRows(url));
 
-export async function startProgramPage(root, programKey) {
-  const query = new URLSearchParams(window.location.search);
+// Shared by the program page and the share page. batches is null when the programs fetch fails.
+export async function loadProgramData(query) {
   const sample = query.get('data') === 'sample';
   const [programsRows, settingsRows] = await Promise.all([
     load(sample ? '/shared/sample/programs.csv' : PROGRAMS_CSV_URL),
@@ -277,6 +277,12 @@ export async function startProgramPage(root, programKey) {
   const batches = programsRows ? toProgramBatches(programsRows) : null;
   const settings = settingsRows ? toSettings(settingsRows) : {};
   const today = sample && /^\d{4}-\d{2}-\d{2}$/.test(query.get('today') ?? '') ? query.get('today') : todayInIndia();
+  return { batches, settings, today };
+}
+
+export async function startProgramPage(root, programKey) {
+  const query = new URLSearchParams(window.location.search);
+  const { batches, settings, today } = await loadProgramData(query);
   const model = pageModel(programKey, batches, settings, query.get('batch'), today);
   renderProgramPage(model, root);
 }
