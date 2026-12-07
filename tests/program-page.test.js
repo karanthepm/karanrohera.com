@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { toProgramBatches } from '../shared/js/programs.js';
 import { FALLBACK_PHONES, INTEREST_FORM_URL, PROGRAMS } from '../shared/js/config.js';
 import {
-  programSettings, mapsUrl, buildListModel, buildBatchModel,
+  programSettings, mapsUrl, buildListModel, buildBatchModel, pageModel,
 } from '../shared/js/program-page.js';
 
 const HEADER = ['program', 'batch', 'ended', 'first_day', 'last_day', 'created_at', 'teachers', 'venue', 'maps_link',
@@ -64,9 +64,49 @@ test('list: failed fetch (batches null) → no cards, fallback phones', () => {
   assert.deepEqual(m.phones, FALLBACK_PHONES);
 });
 
-test('list: phones come from the next batch when it has them', () => {
-  const m = buildListModel('hp', batches(row({ phone_1: '555', phone_2: '666' })), {}, TODAY);
-  assert.deepEqual(m.phones, ['555', '666']);
+test('list: always shows both fallback phones, even when the batch has its own', () => {
+  const m = buildListModel('ssp', batches(row({ program: 'ssp', phone_1: '555', phone_2: '' })), {}, TODAY);
+  assert.deepEqual(m.phones, FALLBACK_PHONES);
+});
+
+test('copy: hp empty list says New dates coming soon.', () => {
+  const m = buildListModel('hp', batches(), {}, TODAY);
+  assert.equal(m.emptyText, 'New dates coming soon.');
+});
+
+test('copy: yesplus empty list has the primary box and no intro text', () => {
+  const m = buildListModel('yesplus', batches(), {}, TODAY);
+  assert.equal(m.emptyText, undefined);
+  assert.equal(m.interest.text, 'New dates coming soon.');
+  assert.equal(m.interest.button, 'Register your interest');
+  assert.equal(m.interest.primary, true);
+});
+
+test('copy: yesplus with dates has the secondary box', () => {
+  const m = buildListModel('yesplus', batches(row({ program: 'yesplus' })), {}, TODAY);
+  assert.equal(m.interest.title, "Can't make these dates?");
+  assert.equal(m.interest.text, "Register your interest and we'll tell you about the next one.");
+  assert.equal(m.interest.button, 'Register your interest');
+});
+
+test('copy: unknown and ended batch messages', () => {
+  assert.equal(buildBatchModel('hp', batches(row()), {}, 'nope', TODAY).message,
+    "We couldn't find this program. Please check the link or call the teacher.");
+  assert.equal(buildBatchModel('hp', batches(row()), {}, 'dec-rohini', '2026-12-28').message, 'This program has ended.');
+});
+
+test('pageModel: failed programs fetch on a ?batch= link → coming-soon list with fallback phones', () => {
+  const m = pageModel('hp', null, {}, 'dec-rohini', TODAY);
+  assert.equal(m.kind, 'list');
+  assert.deepEqual(m.cards, []);
+  assert.equal(m.emptyText, 'New dates coming soon.');
+  assert.deepEqual(m.phones, FALLBACK_PHONES);
+});
+
+test('pageModel: name picks the batch page, no name picks the list', () => {
+  const b = batches(row());
+  assert.equal(pageModel('hp', b, {}, 'dec-rohini', TODAY).kind, 'batch');
+  assert.equal(pageModel('hp', b, {}, null, TODAY).kind, 'list');
 });
 
 test('batch: hp shows the health note; ssp does not', () => {

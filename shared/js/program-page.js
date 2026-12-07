@@ -22,6 +22,17 @@ export function mapsUrl(batch) {
   return batch.mapsLink || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(batch.venue)}`;
 }
 
+const COMING_SOON = 'New dates coming soon.';
+
+function interestModel(url, primary) {
+  return primary
+    ? { url, primary, text: COMING_SOON, button: 'Register your interest' }
+    : {
+      url, primary, title: "Can't make these dates?", button: 'Register your interest',
+      text: "Register your interest and we'll tell you about the next one.",
+    };
+}
+
 const phonesOf = (batch) => (batch?.phones?.length ? batch.phones : FALLBACK_PHONES);
 
 export function buildListModel(programKey, batches, settings, today) {
@@ -39,9 +50,10 @@ export function buildListModel(programKey, batches, settings, today) {
       slots: b.slots,
       detailsHref: `${program.path}?batch=${encodeURIComponent(b.batch)}`,
     })),
-    phones: phonesOf(upcoming[0]),
+    phones: FALLBACK_PHONES,
   };
-  if (program.interest) model.interest = { url: interestForm, primary: upcoming.length === 0 };
+  if (upcoming.length === 0 && !program.interest) model.emptyText = COMING_SOON;
+  if (program.interest) model.interest = interestModel(interestForm, upcoming.length === 0);
   return model;
 }
 
@@ -50,7 +62,7 @@ export function buildBatchModel(programKey, batches, settings, name, today) {
   const { forLine, interestForm } = programSettings(programKey, settings);
   const found = resolveProgramBatch(batches ?? [], programKey, name, today);
   if (found.status === 'unknown') {
-    return { kind: 'unknown', program: programKey, forLine, message: "We couldn't find this program.", phones: FALLBACK_PHONES };
+    return { kind: 'unknown', program: programKey, forLine, message: "We couldn't find this program. Please check the link or call the teacher.", phones: FALLBACK_PHONES };
   }
   const b = found.batch;
   if (found.status === 'ended') {
@@ -71,8 +83,15 @@ export function buildBatchModel(programKey, batches, settings, name, today) {
     phones: phonesOf(b),
   };
   if (program.healthNote) model.healthNote = program.healthNote;
-  if (program.interest) model.interest = { url: interestForm, primary: false };
+  if (program.interest) model.interest = interestModel(interestForm, false);
   return model;
+}
+
+// A failed programs fetch (batches null) shows the coming-soon list, even on a ?batch= link.
+export function pageModel(programKey, batches, settings, name, today) {
+  return name === null || batches === null
+    ? buildListModel(programKey, batches, settings, today)
+    : buildBatchModel(programKey, batches, settings, name, today);
 }
 
 // ---- Rendering: DOM built with textContent only (Sheet text is untrusted) ----
@@ -101,6 +120,34 @@ function link(className, text, href, newTab) {
   return a;
 }
 
+const SVG_NS = 'http://www.w3.org/2000/svg';
+
+function renderRipples() {
+  const svg = document.createElementNS(SVG_NS, 'svg');
+  svg.setAttribute('class', 'ripples');
+  svg.setAttribute('width', '200');
+  svg.setAttribute('height', '40');
+  svg.setAttribute('viewBox', '0 0 200 40');
+  svg.setAttribute('aria-hidden', 'true');
+  svg.setAttribute('fill', 'none');
+  const rings = [[6, 2.2, null, 1], [26, 7, '#E4E0FA', 0.9], [52, 10, '#E4E0FA', 0.6], [86, 12, '#E4E0FA', 0.35]];
+  for (const [rx, ry, stroke, opacity] of rings) {
+    const e = document.createElementNS(SVG_NS, 'ellipse');
+    e.setAttribute('cx', '100');
+    e.setAttribute('cy', '28');
+    e.setAttribute('rx', String(rx));
+    e.setAttribute('ry', String(ry));
+    if (stroke) {
+      e.setAttribute('stroke', stroke);
+      e.setAttribute('stroke-opacity', String(opacity));
+    } else {
+      e.setAttribute('fill', '#F3F0FF');
+    }
+    svg.append(e);
+  }
+  return svg;
+}
+
 function renderHero(model) {
   const hero = el('div', 'hero');
   if (model.program === 'yesplus') {
@@ -109,6 +156,7 @@ function renderHero(model) {
     hero.append(el('p', 'sub', PROGRAMS.yesplus.fullName));
     hero.append(el('p', 'who', model.forLine));
   } else {
+    if (model.program === 'ssp') hero.append(renderRipples());
     hero.append(el('p', 'title', PROGRAMS[model.program].name));
     hero.append(el('p', 'who', model.forLine));
   }
@@ -128,11 +176,10 @@ function renderPhones(phones) {
 
 function renderInterest(interest) {
   const box = el('div', 'interest');
-  box.append(el('p', '', interest.primary
-    ? 'No dates yet. Tell us you are interested and we will call you.'
-    : 'Cannot make these dates? Tell us you are interested.'));
-  const cls = interest.primary ? 'btn' : 'btn ghost';
-  box.append(link(cls, "I'm interested", interest.url, true));
+  const text = el('div');
+  if (interest.title) text.append(el('p', '', interest.title));
+  text.append(el('p', '', interest.text));
+  box.append(text, link(interest.primary ? 'btn' : 'btn ghost', interest.button, interest.url, true));
   return box;
 }
 
@@ -155,10 +202,8 @@ function renderList(model) {
   if (model.cards.length > 0) {
     frag.append(el('p', 'intro', 'Upcoming programs. Pick the dates and time that suit you.'));
     for (const card of model.cards) frag.append(renderCard(card));
-  } else {
-    frag.append(el('p', 'intro', model.interest
-      ? 'No dates are announced right now.'
-      : 'No programs are scheduled right now. Please call to find out the next dates.'));
+  } else if (model.emptyText) {
+    frag.append(el('p', 'intro', model.emptyText));
   }
   if (model.interest) {
     const wrap = el('div', 'body');
@@ -170,10 +215,7 @@ function renderList(model) {
 }
 
 function renderVenue(model) {
-  const [first, ...rest] = model.venue.split(',');
-  const venue = el('p', 'venue');
-  venue.append(el('strong', '', first.trim()));
-  if (rest.length > 0) venue.append(rest.join(',').trim());
+  const venue = el('p', 'venue', model.venue);
   venue.append(document.createElement('br'), link('maplink', 'Open in Maps', model.mapsUrl, true));
   return venue;
 }
@@ -192,6 +234,7 @@ function renderBatch(model) {
     box.append(text, link('btn', 'Register', slot.link, true));
     body.append(box);
   }
+  if (model.interest) body.append(renderInterest(model.interest));
   if (model.healthNote) body.append(el('p', 'health', model.healthNote));
   body.append(renderVenue(model));
   if (model.doLine) body.append(el('h4', '', "What you'll do"), el('p', 'doing', model.doLine));
@@ -199,7 +242,6 @@ function renderBatch(model) {
   const list = el('ul');
   for (const item of model.takeaways) list.append(el('li', '', item));
   body.append(list);
-  if (model.interest) body.append(renderInterest(model.interest));
   frag.append(body, renderPhones(model.phones));
   return frag;
 }
@@ -228,14 +270,13 @@ const load = (url) => (url === '' ? Promise.resolve(null) : fetchRows(url));
 export async function startProgramPage(root, programKey) {
   const query = new URLSearchParams(window.location.search);
   const sample = query.get('data') === 'sample';
-  const programsRows = await load(sample ? '/shared/sample/programs.csv' : PROGRAMS_CSV_URL);
-  const settingsRows = await load(sample ? '/shared/sample/settings.csv' : SETTINGS_CSV_URL);
+  const [programsRows, settingsRows] = await Promise.all([
+    load(sample ? '/shared/sample/programs.csv' : PROGRAMS_CSV_URL),
+    load(sample ? '/shared/sample/settings.csv' : SETTINGS_CSV_URL),
+  ]);
   const batches = programsRows ? toProgramBatches(programsRows) : null;
   const settings = settingsRows ? toSettings(settingsRows) : {};
   const today = sample && /^\d{4}-\d{2}-\d{2}$/.test(query.get('today') ?? '') ? query.get('today') : todayInIndia();
-  const name = query.get('batch');
-  const model = name === null
-    ? buildListModel(programKey, batches, settings, today)
-    : buildBatchModel(programKey, batches, settings, name, today);
+  const model = pageModel(programKey, batches, settings, query.get('batch'), today);
   renderProgramPage(model, root);
 }
