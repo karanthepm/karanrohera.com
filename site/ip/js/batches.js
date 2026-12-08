@@ -87,6 +87,29 @@ export function normaliseName(input) {
   return input.trim().toLowerCase().replace(/\s+/g, '-');
 }
 
+// Segments after /ip/ that name one of its own pages, not a batch: the main page, and the share page
+// (whose batch is always in ?batch=).
+const PAGE_SEGMENTS = ['', 'index.html', 'share', 'share.html'];
+
+function decodeSegment(segment) {
+  try {
+    return decodeURIComponent(segment);
+  } catch {
+    return segment; // a broken %-escape: kept as typed, so it matches no batch
+  }
+}
+
+// The batch a page's address names: /ip/<name> (Cloudflare serves /ip/ there), else ?batch=<name>
+// (old links), else null. Normalised with normaliseName.
+// Twin of batchFromLocation in site/shared/js/programs.js: a change to one must go into the other.
+export function batchFromPath(pathname, search) {
+  const rest = pathname.startsWith('/ip/') ? pathname.slice('/ip/'.length) : '';
+  const name = normaliseName(decodeSegment(rest.split('/')[0]));
+  if (!PAGE_SEGMENTS.includes(name)) return name;
+  const asked = new URLSearchParams(search).get('batch');
+  return asked === null ? null : normaliseName(asked);
+}
+
 function runningNames(batches, today) {
   return new Set(batches.filter((b) => isRunning(b, today)).map((b) => b.batch));
 }

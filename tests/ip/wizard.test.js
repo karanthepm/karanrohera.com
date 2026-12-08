@@ -10,7 +10,7 @@ import {
   rowsToBatches, draftFrom, sourceChoices, canLeaveLookStep, suggestLastDay, saveBlocker, stepsFor,
 } from '../../site/ip/js/wizard.js';
 
-const sampleText = readFileSync(new URL('../../site/ip/sample-data.csv', import.meta.url), 'utf8');
+const sampleText = readFileSync(new URL('../../site/ip/sample/sample-data.csv', import.meta.url), 'utf8');
 
 function valuesWith(overrides = {}) {
   const config = toConfig(parseCsv(sampleText));
@@ -118,7 +118,7 @@ test('applyRecentSave recomputes season and missing after overlay', () => {
 // ---- Version 1.1: batches in the wizard ----
 
 const v11Rows = () => {
-  const [headers, ...rows] = parseCsv(readFileSync(new URL('../../site/ip/sample-data-v1.1.csv', import.meta.url), 'utf8'));
+  const [headers, ...rows] = parseCsv(readFileSync(new URL('../../site/ip/sample/sample-data-v1.1.csv', import.meta.url), 'utf8'));
   return rows.map((r) => Object.fromEntries(headers.map((h, i) => [h, r[i]])));
 };
 
@@ -205,7 +205,7 @@ test('withRecentBatch adds a just-created batch so the share page finds it befor
   const now = 1_000_000;
   const saved = { at: now - 60_000, batch: 'christmas-pitampura', full: true, values: { ...draftFrom(published[0]), batch: 'christmas-pitampura', season_look: 'Christmas', last_day: '2026-12-29' } };
   const batches = withRecentBatch(published, saved, now);
-  const picked = pickShareBatch(batches, new URLSearchParams('batch=christmas-pitampura'), '2026-12-07');
+  const picked = pickShareBatch(batches, 'christmas-pitampura', '2026-12-07');
   assert.equal(picked.status, 'running');
   assert.equal(picked.batch.season, 'Christmas');
   assert.equal(picked.batch.batch, 'christmas-pitampura');
@@ -216,7 +216,7 @@ test('withRecentBatch adds a just-created batch so the share page finds it befor
 test('withRecentBatch makes a just-reopened batch beat its ended copy', () => {
   const published = rowsToBatches(v11Rows()).map((b) => (b.batch === 'winter-rohini' ? { ...b, ended: '2026-12-06', showOnMain: false } : b));
   const reopened = { at: 10, batch: 'winter-rohini', full: true, values: { ...draftFrom(published[0]), season_look: 'Winter', batch: 'winter-rohini', last_day: '2027-01-03' } };
-  const picked = pickShareBatch(withRecentBatch(published, reopened, 20), new URLSearchParams('batch=winter-rohini'), '2026-12-07');
+  const picked = pickShareBatch(withRecentBatch(published, reopened, 20), 'winter-rohini', '2026-12-07');
   assert.equal(picked.status, 'running');
 });
 

@@ -30,7 +30,7 @@ test('list: two upcoming hp batches, soonest first, sahaj batch not shown', () =
   );
   const m = buildListModel('hp', b, {}, TODAY);
   assert.equal(m.kind, 'list');
-  assert.deepEqual(m.cards.map((c) => c.detailsHref), ['/hp/?batch=dec', '/hp/?batch=jan']);
+  assert.deepEqual(m.cards.map((c) => c.detailsHref), ['/hp/dec', '/hp/jan']);
   assert.equal(m.cards[0].dates, '24th to 27th December 2026');
   assert.equal(m.cards[0].days, 'Thursday to Sunday');
   assert.equal(m.forLine, PROGRAMS.hp.forLine);

@@ -1,0 +1,21 @@
+# Cloudflare Pages rules. 200 = serve the right-hand page at the address asked for (a rewrite).
+# First match wins. :name is one path segment, so /hp/js/x.js or /ip/sample/x.csv never match.
+# Every real top-level file in a program folder other than index.html needs its own line above
+# that folder's :name lines (tests/links.test.js checks this).
+
+/ip/share        /ip/share.html     200
+/ip/update       /ip/update.html    200
+/ip/:name        /ip/               200
+/ip/:name/       /ip/               200
+
+/hp/share        /hp/share.html     200
+/hp/:name        /hp/               200
+/hp/:name/       /hp/               200
+
+/sahaj/share     /sahaj/share.html  200
+/sahaj/:name     /sahaj/            200
+/sahaj/:name/    /sahaj/            200
+
+/youth/share     /youth/share.html  200
+/youth/:name     /youth/            200
+/youth/:name/    /youth/            200

@@ -48,7 +48,7 @@ test('intuition tile links to the featured batch', () => {
   assert.equal(t.venue, 'Mandir Hall, Sector 9, Rohini');
   assert.equal(t.groups, '3 age groups');
   assert.equal(IP_BASE, '/ip');
-  assert.deepEqual(t.button, { text: 'See timings & register', href: '/ip/?batch=winter-rohini' });
+  assert.deepEqual(t.button, { text: 'See timings & register', href: '/ip/winter-rohini' });
 });
 
 test('intuition: ended or past grace → coming soon', () => {
@@ -74,7 +74,7 @@ test('intuition tile with blank dates still has its venue and button, not an emp
   const t = tile(buildCoverModel(intuition(irow({ dates: '' })), [], {}, TODAY), 'intuition');
   assert.equal(t.dates, '');
   assert.equal(t.venue, 'Mandir Hall, Sector 9, Rohini');
-  assert.deepEqual(t.button, { text: 'See timings & register', href: '/ip/?batch=winter-rohini' });
+  assert.deepEqual(t.button, { text: 'See timings & register', href: '/ip/winter-rohini' });
   assert.equal(t.emptyText, undefined);
 });
 

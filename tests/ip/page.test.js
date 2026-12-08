@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { parseCsv, toConfig } from '../../site/ip/js/sheet.js';
 import { buildPageModel, toTel, isLink } from '../../site/ip/js/page.js';
 
-const sampleText = readFileSync(new URL('../../site/ip/sample-data.csv', import.meta.url), 'utf8');
+const sampleText = readFileSync(new URL('../../site/ip/sample/sample-data.csv', import.meta.url), 'utf8');
 
 function configWith(overrides = {}) {
   const rows = parseCsv(sampleText).map((r) => (r[0] in overrides ? [r[0], r[1], overrides[r[0]]] : r));
@@ -101,34 +101,39 @@ test('config without phone 1 or season title falls back so parents still get the
 
 // ---- Version 1.1: one batch per page ----
 import { resolvePageModel } from '../../site/ip/js/page.js';
-import { toBatches } from '../../site/ip/js/batches.js';
+import { toBatches, batchFromPath } from '../../site/ip/js/batches.js';
 
-const v11Text = readFileSync(new URL('../../site/ip/sample-data-v1.1.csv', import.meta.url), 'utf8');
+const v11Text = readFileSync(new URL('../../site/ip/sample/sample-data-v1.1.csv', import.meta.url), 'utf8');
 const v11 = () => toBatches(parseCsv(v11Text));
-const params = (query = '') => new URLSearchParams(query);
+// The batch name a page at /ip/?<query> reads (the old ?batch= form; /ip/<name> is in links.test.js).
+const asked = (query = '') => batchFromPath('/ip/', query ? `?${query}` : '');
 const TODAY = '2026-12-07';
 
 test('no ?batch shows the featured batch', () => {
-  const model = resolvePageModel(v11(), params(), TODAY);
+  const model = resolvePageModel(v11(), asked(), TODAY);
   assert.equal(model.kind, 'batch');
   assert.equal(model.batchName, 'winter-rohini');
   assert.equal(model.heading, 'Winter Vacations Special Intuition Process for Kids and Teens');
 });
 
 test('?batch=winter-rohini-2 shows that batch with its own season', () => {
-  const model = resolvePageModel(v11(), params('batch=winter-rohini-2'), TODAY);
+  const model = resolvePageModel(v11(), asked('batch=winter-rohini-2'), TODAY);
   assert.equal(model.kind, 'batch');
   assert.equal(model.batchName, 'winter-rohini-2');
   assert.equal(model.season, 'Christmas');
   assert.equal(model.dates, '7th Jan to 10th Jan 2027');
 });
 
+test('a clean link /ip/<name> shows that batch', () => {
+  assert.equal(resolvePageModel(v11(), batchFromPath('/ip/winter-rohini-2', ''), TODAY).batchName, 'winter-rohini-2');
+});
+
 test('a link typed with capitals or spaces still finds the batch', () => {
-  assert.equal(resolvePageModel(v11(), params('batch=Winter-Rohini-2%20'), TODAY).batchName, 'winter-rohini-2');
+  assert.equal(resolvePageModel(v11(), asked('batch=Winter-Rohini-2%20'), TODAY).batchName, 'winter-rohini-2');
 });
 
 test('ended batch link → ended kind with its phones', () => {
-  const model = resolvePageModel(v11(), params('batch=summer-old'), TODAY);
+  const model = resolvePageModel(v11(), asked('batch=summer-old'), TODAY);
   assert.equal(model.kind, 'ended');
   assert.equal(model.message, 'This program has ended.');
   assert.deepEqual(model.phones.map((p) => p.display), ['97160 30423', '9818734540']);
@@ -136,26 +141,26 @@ test('ended batch link → ended kind with its phones', () => {
 });
 
 test('typo → unknown', () => {
-  const model = resolvePageModel(v11(), params('batch=winter-rohni'), TODAY);
+  const model = resolvePageModel(v11(), asked('batch=winter-rohni'), TODAY);
   assert.equal(model.kind, 'unknown');
   assert.match(model.message, /couldn't find this program/);
 });
 
 test('featured batch ended → none', () => {
-  const model = resolvePageModel(v11(), params(), '2027-01-19');
+  const model = resolvePageModel(v11(), asked(), '2027-01-19');
   assert.equal(model.kind, 'none');
   assert.equal(model.message, 'New programs coming soon.');
 });
 
 test('null batches → fallback', () => {
-  const model = resolvePageModel(null, params('batch=winter-rohini'), TODAY);
+  const model = resolvePageModel(null, asked('batch=winter-rohini'), TODAY);
   assert.equal(model.kind, 'fallback');
   assert.equal(model.fallback, true);
 });
 
 test('a running batch with no phone 1 falls back like v1', () => {
   const batches = v11().map((b) => (b.batch === 'winter-rohini' ? { ...b, phone_1: '' } : b));
-  assert.equal(resolvePageModel(batches, params(), TODAY).kind, 'fallback');
+  assert.equal(resolvePageModel(batches, asked(), TODAY).kind, 'fallback');
 });
 
 test('model JSON never contains other batch names', () => {
@@ -165,9 +170,9 @@ test('model JSON never contains other batch names', () => {
     'summer-old': ['winter-rohini', 'Christmas Special', 'Winter Vacations Special'],
   };
   for (const [name, banned] of Object.entries(others)) {
-    const json = JSON.stringify(resolvePageModel(v11(), params(`batch=${name}`), TODAY));
+    const json = JSON.stringify(resolvePageModel(v11(), asked(`batch=${name}`), TODAY));
     for (const text of banned) assert.ok(!json.includes(text), `${name} page leaks ${text}`);
   }
-  const none = JSON.stringify(resolvePageModel(v11(), params(), '2027-01-19'));
+  const none = JSON.stringify(resolvePageModel(v11(), asked(), '2027-01-19'));
   for (const text of ['winter-rohini', 'summer-old']) assert.ok(!none.includes(text), `coming-soon page leaks ${text}`);
 });

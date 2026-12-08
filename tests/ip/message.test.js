@@ -5,7 +5,7 @@ import { parseCsv, toConfig } from '../../site/ip/js/sheet.js';
 import { buildMessage, missingForMessage, whatsappUrl, pickShareBatch } from '../../site/ip/js/message.js';
 import { toBatches } from '../../site/ip/js/batches.js';
 
-const sampleText = readFileSync(new URL('../../site/ip/sample-data.csv', import.meta.url), 'utf8');
+const sampleText = readFileSync(new URL('../../site/ip/sample/sample-data.csv', import.meta.url), 'utf8');
 
 // A batch (v1.1): the old one-batch sample reads as winter-rohini.
 function configWith(overrides = {}) {
@@ -28,7 +28,7 @@ test('buildMessage matches the template exactly for sample data', () => {
     '',
     'Includes 7 days online sessions post the program.',
     '',
-    '🔗 Registration Link : karanrohera.com/ip/?batch=winter-rohini',
+    '🔗 Registration Link : karanrohera.com/ip/winter-rohini',
     '',
     '🏡 Venue : Mandir Hall, Dharam Kunj Appt., Sector 9, Rohini Delhi',
     '✍ Contact: 97160 30423 , 9818734540',
@@ -64,21 +64,21 @@ test('whatsappUrl encodes newlines and emojis', () => {
   assert.equal(decodeURIComponent(url.slice('https://wa.me/?text='.length)), text);
 });
 
-const v11 = () => toBatches(parseCsv(readFileSync(new URL('../../site/ip/sample-data-v1.1.csv', import.meta.url), 'utf8')));
+const v11 = () => toBatches(parseCsv(readFileSync(new URL('../../site/ip/sample/sample-data-v1.1.csv', import.meta.url), 'utf8')));
 
 test('second batch message uses its own link and dates', () => {
   const second = v11().find((b) => b.batch === 'winter-rohini-2');
   const text = buildMessage(second);
-  assert.match(text, /🔗 Registration Link : karanrohera\.com\/ip\/\?batch=winter-rohini-2\n/);
+  assert.match(text, /🔗 Registration Link : karanrohera\.com\/ip\/winter-rohini-2\n/);
   assert.match(text, /📆 Date : 7th Jan to 10th Jan 2027/);
   assert.match(text, /🎉 Art Of Living 🎉 Christmas Special/);
 });
 
 test('pickShareBatch: no ?batch → featured; named running batch; ended and unknown give a status only', () => {
   const today = '2026-12-07';
-  assert.equal(pickShareBatch(v11(), new URLSearchParams(), today).batch.batch, 'winter-rohini');
-  assert.equal(pickShareBatch(v11(), new URLSearchParams('batch=winter-rohini-2'), today).batch.batch, 'winter-rohini-2');
-  assert.deepEqual(pickShareBatch(v11(), new URLSearchParams('batch=summer-old'), today), { status: 'ended' });
-  assert.deepEqual(pickShareBatch(v11(), new URLSearchParams('batch=nope'), today), { status: 'unknown' });
-  assert.deepEqual(pickShareBatch(v11(), new URLSearchParams(), '2027-01-19'), { status: 'none' });
+  assert.equal(pickShareBatch(v11(), null, today).batch.batch, 'winter-rohini');
+  assert.equal(pickShareBatch(v11(), 'winter-rohini-2', today).batch.batch, 'winter-rohini-2');
+  assert.deepEqual(pickShareBatch(v11(), 'summer-old', today), { status: 'ended' });
+  assert.deepEqual(pickShareBatch(v11(), 'nope', today), { status: 'unknown' });
+  assert.deepEqual(pickShareBatch(v11(), null, '2027-01-19'), { status: 'none' });
 });

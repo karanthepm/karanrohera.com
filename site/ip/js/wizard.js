@@ -352,7 +352,7 @@ function remember(passcode, keep) {
   }
 }
 
-const SAMPLE_ROWS_URL = '/ip/sample-data-v1.1.csv';
+const SAMPLE_ROWS_URL = '/ip/sample/sample-data-v1.1.csv';
 
 // Browser entry. Dev preview only (not linked anywhere): ?data=sample11&mock=1 uses a pretend
 // save script over the sample file; add &today=YYYY-MM-DD to preview another day.
@@ -360,7 +360,8 @@ export async function startWizard(root) {
   const params = new URLSearchParams(location.search);
   const mock = params.get('mock') === '1' && params.get('data') === 'sample11';
   const today = mock && isIsoDate(params.get('today')) ? params.get('today') : todayInIndia();
-  const pagesQuery = mock ? '&data=sample11' : '';
+  // The pages a mock run links to read the same sample file.
+  const sampleData = mock ? 'data=sample11' : '';
 
   let send;
   if (mock) {
@@ -373,8 +374,8 @@ export async function startWizard(root) {
 
   const state = { passcode: '', batches: [], showEnded: false, notice: null, flow: null };
   const api = (body) => send({ passcode: state.passcode, ...body });
-  const pageLink = (name) => `/ip/?batch=${encodeURIComponent(name)}${pagesQuery}`;
-  const shareLink = (name) => `/ip/share.html?batch=${encodeURIComponent(name)}${pagesQuery}`;
+  const pageLink = (name) => `/ip/${encodeURIComponent(name)}${sampleData && `?${sampleData}`}`;
+  const shareLink = (name) => `/ip/share?batch=${encodeURIComponent(name)}${sampleData && `&${sampleData}`}`;
 
   async function refresh() {
     const reply = await api({ action: 'list' });
@@ -627,7 +628,7 @@ export async function startWizard(root) {
       const name = normaliseName(input.value);
       flow.values.batch = name;
       const error = nameError(name, state.batches, today, { isNew: true });
-      preview.textContent = name ? `Link: ${SITE_BASE}/?batch=${name}` : '';
+      preview.textContent = name ? `Link: ${SITE_BASE}/${name}` : '';
       problem.textContent = name ? error ?? '' : '';
       next.disabled = Boolean(error);
     };
@@ -696,7 +697,7 @@ export async function startWizard(root) {
       nodes.push(list);
     }
     const panel = el('div', 'panel');
-    const rows = flow.isNew ? [['Link', `${SITE_BASE}/?batch=${values.batch}`]] : [];
+    const rows = flow.isNew ? [['Link', `${SITE_BASE}/${values.batch}`]] : [];
     for (const key of [...FIELDS.map((f) => f.key), 'last_day']) rows.push([shortLabel(key), values[key] || '—']);
     for (const [name, value] of rows) {
       const line = el('p', '');

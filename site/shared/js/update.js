@@ -94,6 +94,13 @@ export function batchErrors(values, { isNew, name = '', program, batches = [], t
   return errors;
 }
 
+// The batch's public link as Karan types its name, shown under the name field. '' while blank.
+// Like SITE_BASE in site/ip/js/settings.js; Cloudflare serves the program page at /<program>/<name>.
+export function batchLink(programKey, name) {
+  const typed = name.trim();
+  return typed === '' ? '' : `karanrohera.com${PROGRAMS[programKey].path}${typed}`;
+}
+
 // Everything but the dates (and the name, which is not a BATCH_FIELD).
 export function draftFrom(batch) {
   const draft = {};
@@ -404,7 +411,15 @@ export async function startUpdate(root) {
     nameInput.autocapitalize = 'none';
     const inputs = {};
     const form = el('form', 'panel');
-    if (isNew) form.append(fieldRow('Link name (small letters, numbers, dashes)', nameInput));
+    if (isNew) {
+      const preview = el('p', 'meta', '');
+      const showLink = () => {
+        const link = batchLink(key, nameInput.value);
+        preview.textContent = link && `Link: ${link}`;
+      };
+      nameInput.addEventListener('input', showLink);
+      form.append(fieldRow('Link name (small letters, numbers, dashes)', nameInput), preview);
+    }
     for (const field of BATCH_FIELDS) {
       inputs[field] = textInput(start[field] ?? '', field === 'first_day' || field === 'last_day' ? 'date' : 'text');
       form.append(fieldRow(LABELS[field], inputs[field]));

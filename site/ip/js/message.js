@@ -1,5 +1,5 @@
 import { FIXED, SHEET_CSV_URL, SITE_BASE } from './settings.js';
-import { loadBatches, resolveBatch, featuredBatch, normaliseName, todayInIndia } from './batches.js';
+import { loadBatches, resolveBatch, featuredBatch, batchFromPath, todayInIndia } from './batches.js';
 import { applyRecentSave, readRecentSave, withRecentBatch } from './wizard.js';
 
 const MESSAGE_FIELDS = ['season_title', 'area', 'teachers', 'dates', 'message_time', 'venue', 'phone_1'];
@@ -20,7 +20,7 @@ export function buildMessage(config) {
     '',
     'Includes 7 days online sessions post the program.',
     '',
-    `🔗 Registration Link : ${SITE_BASE}/?batch=${config.batch}`,
+    `🔗 Registration Link : ${SITE_BASE}/${config.batch}`,
     '',
     `🏡 Venue : ${config.venue}`,
     `✍ Contact: ${contact}`,
@@ -29,11 +29,10 @@ export function buildMessage(config) {
   ].join('\n');
 }
 
-// Which batch the share page builds a message for: ?batch=<name>, or the main-link batch.
-// Only a running batch gets a message; otherwise just a status.
-export function pickShareBatch(batches, params, today) {
-  const asked = normaliseName(params.get('batch') ?? '');
-  if (asked === '') {
+// Which batch the share page builds a message for: asked (from ?batch=<name>, via batchFromPath),
+// or the main-link batch when null or ''. Only a running batch gets a message; otherwise just a status.
+export function pickShareBatch(batches, asked, today) {
+  if (!asked) {
     const batch = featuredBatch(batches, today);
     return batch ? { status: 'running', batch } : { status: 'none' };
   }
@@ -59,7 +58,7 @@ const LABELS = {
   phone_1: 'Phone 1',
 };
 
-const SAMPLES = { sample: '/ip/sample-data.csv', sample11: '/ip/sample-data-v1.1.csv' };
+const SAMPLES = { sample: '/ip/sample/sample-data.csv', sample11: '/ip/sample/sample-data-v1.1.csv' };
 
 const STATUS_TEXT = {
   ended: 'This batch has ended, so there is no message to send.',
@@ -86,7 +85,8 @@ export async function startShare(root) {
     return;
   }
   const recent = readRecentSave();
-  const picked = pickShareBatch(withRecentBatch(batches, recent, Date.now()), params, todayInIndia());
+  const asked = batchFromPath(location.pathname, location.search);
+  const picked = pickShareBatch(withRecentBatch(batches, recent, Date.now()), asked, todayInIndia());
   if (picked.status !== 'running') {
     showStatus(root, STATUS_TEXT[picked.status]);
     return;

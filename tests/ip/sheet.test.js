@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { parseCsv, toConfig, loadConfig } from '../../site/ip/js/sheet.js';
 import { FIELDS } from '../../site/ip/js/settings.js';
 
-const sampleText = readFileSync(new URL('../../site/ip/sample-data.csv', import.meta.url), 'utf8');
+const sampleText = readFileSync(new URL('../../site/ip/sample/sample-data.csv', import.meta.url), 'utf8');
 
 function rowsWith(overrides = {}) {
   const rows = parseCsv(sampleText);

@@ -1,6 +1,6 @@
 import { SHEET_CSV_URL } from './settings.js';
 import { toConfig } from './sheet.js';
-import { loadBatches, resolveBatch, featuredBatch, normaliseName, todayInIndia } from './batches.js';
+import { loadBatches, resolveBatch, featuredBatch, batchFromPath, todayInIndia } from './batches.js';
 import { renderDecor } from './decor.js';
 
 const FALLBACK_MESSAGE = 'Program details are being updated. Please call the teacher.';
@@ -82,12 +82,12 @@ export function buildPageModel(config) {
 
 // Decides what one page shows. A page only ever carries the one batch its link names
 // (or the batch Karan marked for the main link) — never a list or another batch's details.
-export function resolvePageModel(batches, params, today) {
+// asked = the batch name from the address (batchFromPath); null or '' = the main link.
+export function resolvePageModel(batches, asked, today) {
   if (!batches) return { kind: 'fallback', ...buildPageModel(null) };
 
-  const asked = normaliseName(params.get('batch') ?? '');
   let batch;
-  if (asked === '') {
+  if (!asked) {
     batch = featuredBatch(batches, today);
     if (!batch) return { kind: 'none', message: NONE_MESSAGE, phones: [] };
   } else {
@@ -161,16 +161,18 @@ function phonesFooter(phones, teachers, lead = '') {
   return contact;
 }
 
-const SAMPLES = { sample: '/ip/sample-data.csv', sample11: '/ip/sample-data-v1.1.csv' };
+const SAMPLES = { sample: '/ip/sample/sample-data.csv', sample11: '/ip/sample/sample-data-v1.1.csv' };
 
-// Browser entry. ?batch=<name> picks the batch. Previews: ?data=sample|sample11 reads a sample file;
+// Browser entry. /ip/<name> (or the old ?batch=<name>) picks the batch.
+// Previews: ?data=sample|sample11 reads a sample file;
 // ?season=<name> previews a look; ?today=YYYY-MM-DD (sample data only) previews another day.
 export async function startPage(root) {
   const params = new URLSearchParams(location.search);
   const sample = SAMPLES[params.get('data')];
   const batches = await loadBatches(sample ?? SHEET_CSV_URL);
   const previewDay = sample && /^\d{4}-\d{2}-\d{2}$/.test(params.get('today') ?? '') ? params.get('today') : null;
-  const model = resolvePageModel(batches, params, previewDay ?? todayInIndia());
+  const asked = batchFromPath(location.pathname, location.search);
+  const model = resolvePageModel(batches, asked, previewDay ?? todayInIndia());
   if (model.kind === 'batch' && params.get('season')) {
     model.season = toConfig([['season_look', '', params.get('season')]]).season;
   }

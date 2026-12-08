@@ -4,7 +4,7 @@ import {
 import { datesText, daysText, todayInIndia } from './dates.js';
 import { fetchRows } from './csv.js';
 import {
-  toProgramBatches, toSettings, upcomingFor, resolveProgramBatch, batchParam,
+  toProgramBatches, toSettings, upcomingFor, resolveProgramBatch, batchFromLocation,
 } from './programs.js';
 
 // ---- Model builders: pure, no DOM ----
@@ -48,7 +48,7 @@ export function buildListModel(programKey, batches, settings, today) {
       days: daysText(b.firstDay, b.lastDay),
       venue: b.venue,
       slots: b.slots,
-      detailsHref: `${program.path}?batch=${encodeURIComponent(b.batch)}`,
+      detailsHref: `${program.path}${encodeURIComponent(b.batch)}`,
     })),
     phones: FALLBACK_PHONES,
   };
@@ -87,7 +87,7 @@ export function buildBatchModel(programKey, batches, settings, name, today) {
   return model;
 }
 
-// A failed programs fetch (batches null) shows the coming-soon list, even on a ?batch= link.
+// A failed programs fetch (batches null) shows the coming-soon list, even on a batch link.
 export function pageModel(programKey, batches, settings, name, today) {
   return name === null || batches === null
     ? buildListModel(programKey, batches, settings, today)
@@ -287,6 +287,7 @@ export async function loadProgramData(query) {
 export async function startProgramPage(root, programKey) {
   const query = new URLSearchParams(window.location.search);
   const { batches, settings, today } = await loadProgramData(query);
-  const model = pageModel(programKey, batches, settings, batchParam(query), today);
+  const name = batchFromLocation(window.location.pathname, window.location.search, PROGRAMS[programKey].path);
+  const model = pageModel(programKey, batches, settings, name, today);
   renderProgramPage(model, root);
 }

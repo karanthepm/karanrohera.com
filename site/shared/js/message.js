@@ -1,6 +1,6 @@
 import { PROGRAMS, FALLBACK_PHONES } from './config.js';
 import { datesText, daysText } from './dates.js';
-import { resolveProgramBatch, batchParam } from './programs.js';
+import { resolveProgramBatch, batchFromLocation } from './programs.js';
 import { mapsUrl, loadProgramData, el } from './program-page.js';
 
 // Karan's own WhatsApp texts, word for word. Trailing spaces, the double space after "Contact:",
@@ -92,10 +92,11 @@ export async function copyMessage(text, pre, status) {
 
 export const SHARE_HINT = 'Open the message for a batch from the update page.';
 
-// Browser entry for share.html. Needs ?batch=<name>; ?data=sample works as on the program pages.
+// Browser entry for the share page (/<program>/share). Needs ?batch=<name>; ?data=sample works as on
+// the program pages.
 export async function startShare(root, programKey) {
   const query = new URLSearchParams(window.location.search);
-  const name = batchParam(query);
+  const name = batchFromLocation(window.location.pathname, window.location.search, PROGRAMS[programKey].path);
   root.replaceChildren();
   if (name === null) {
     root.append(el('p', 'intro', SHARE_HINT));

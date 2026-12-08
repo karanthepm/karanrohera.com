@@ -49,10 +49,34 @@ export function toSettings(rows) {
   return settings;
 }
 
-// ?batch= as typed: trimmed, lowercased, spaces to dashes (as normaliseName in the ip repo). Null when absent.
+// A batch name as typed: trimmed, lowercased, spaces to dashes (as normaliseName in site/ip/js/batches.js).
+const normaliseBatch = (raw) => raw.trim().toLowerCase().replace(/\s+/g, '-');
+
+// ?batch= as typed, normalised. Null when absent.
 export function batchParam(params) {
   const raw = params.get('batch');
-  return raw === null ? null : raw.trim().toLowerCase().replace(/\s+/g, '-');
+  return raw === null ? null : normaliseBatch(raw);
+}
+
+// Segments after the program folder that name one of its own pages, not a batch: the list page,
+// and the share page (whose batch is always in ?batch=).
+const PAGE_SEGMENTS = ['', 'index.html', 'share', 'share.html'];
+
+function decodeSegment(segment) {
+  try {
+    return decodeURIComponent(segment);
+  } catch {
+    return segment; // a broken %-escape: kept as typed, so it matches no batch
+  }
+}
+
+// The batch a page's address names: /hp/<name> (Cloudflare serves /hp/ there), else ?batch=<name>
+// (old links), else null. Normalised as batchParam.
+// Twin of batchFromPath in site/ip/js/batches.js: a change to one must go into the other.
+export function batchFromLocation(pathname, search, programPath) {
+  const rest = pathname.startsWith(programPath) ? pathname.slice(programPath.length) : '';
+  const name = normaliseBatch(decodeSegment(rest.split('/')[0]));
+  return PAGE_SEGMENTS.includes(name) ? batchParam(new URLSearchParams(search)) : name;
 }
 
 export function hasValidDates(b) {

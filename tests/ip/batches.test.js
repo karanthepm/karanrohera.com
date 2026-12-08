@@ -7,8 +7,8 @@ import {
   normaliseName, nameError, canReopen, loadBatches,
 } from '../../site/ip/js/batches.js';
 
-const legacyText = readFileSync(new URL('../../site/ip/sample-data.csv', import.meta.url), 'utf8');
-const rowsText = readFileSync(new URL('../../site/ip/sample-data-v1.1.csv', import.meta.url), 'utf8');
+const legacyText = readFileSync(new URL('../../site/ip/sample/sample-data.csv', import.meta.url), 'utf8');
+const rowsText = readFileSync(new URL('../../site/ip/sample/sample-data-v1.1.csv', import.meta.url), 'utf8');
 const sample = () => toBatches(parseCsv(rowsText));
 
 function batch(fields) {

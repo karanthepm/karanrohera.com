@@ -64,7 +64,7 @@ function intuitionTile(intuitionRows, today) {
     dates: featured.dates,
     venue: featured.venue,
     groups: '3 age groups',
-    button: { text: 'See timings & register', href: `${IP_BASE}/?batch=${encodeURIComponent(featured.batch)}` },
+    button: { text: 'See timings & register', href: `${IP_BASE}/${encodeURIComponent(featured.batch)}` },
   };
 }
 

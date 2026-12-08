@@ -6,7 +6,7 @@ export const SHEET_CSV_URL =
 export const SAVE_URL =
   'https://script.google.com/macros/s/AKfycbz8cmJhdrFcrffhQ5iJXnjgzvx0vYq0dGbmMndKkW42CV8cs80x3sk6Q8_lIYwn-dnNLw/exec';
 
-// Site address without https://, used to build each batch's own link (…/ip/?batch=<name>).
+// Site address without https://, used to build each batch's own link (…/ip/<name>).
 export const SITE_BASE = 'karanrohera.com/ip';
 
 export const FIXED = {
