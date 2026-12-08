@@ -50,7 +50,8 @@ const trimmed = (values, field) => (values[field] ?? '').trim();
 // (the first day is not checked, so a hand-edited row with a broken first day stays editable).
 const isRunning = (row, today) => row.ended === '' && isIsoDate(row.last_day) && today <= row.last_day;
 
-function nameError(name, program, batches, today) {
+// Also used by the mock save script (update-mock.js), so both refuse the same names.
+export function nameError(name, program, batches, today) {
   if (name === '') return 'Please type a link name.';
   if (!NAME_PATTERN.test(name)) return 'Use only small letters, numbers and dashes (no dash at the start or end), up to 40 characters.';
   if (RESERVED_NAMES.includes(name)) return `"${name}" is used by the website itself. Please pick another name.`;
@@ -73,10 +74,12 @@ function dateErrors(values, { isNew, loaded, today }) {
 
 // batches = the script's list rows (every program). loaded = the batch's values before an edit.
 // name is checked normalised (as the link preview shows it); Save sends the same normalised name.
+// When editing, the name is checked only if it changes (a rename), so the batch's own name is not "taken".
 export function batchErrors(values, { isNew, name = '', program, batches = [], today, loaded = null }) {
   const errors = [];
-  if (isNew) {
-    const problem = nameError(normaliseBatch(name), program, batches, today);
+  const typedName = normaliseBatch(name);
+  if (isNew || typedName !== loaded?.batch) {
+    const problem = nameError(typedName, program, batches, today);
     if (problem) errors.push(problem);
   }
   errors.push(...dateErrors(values, { isNew, loaded, today }));
@@ -119,6 +122,24 @@ export function changedValues(loaded, current) {
     if (value !== (loaded[field] ?? '').trim()) changes[field] = value;
   }
   return changes;
+}
+
+// The save script's update body for an edit of the running batch loaded (null when nothing changed).
+// name is sent normalised, as the link preview shows it; newName only when that differs from the old name.
+export function editRequest(programKey, loaded, name, values) {
+  const changes = changedValues(loaded, values);
+  const newName = normaliseBatch(name);
+  const renamed = newName !== loaded.batch;
+  if (!renamed && Object.keys(changes).length === 0) return null;
+  const body = { action: 'update', program: programKey, batch: loaded.batch, values: changes };
+  if (renamed) body.newName = newName;
+  return body;
+}
+
+// Shown on the page (never a browser dialog) before a rename is saved.
+export function renameWarning(programKey, oldName) {
+  return `The old link ${batchLink(programKey, oldName)} will stop working. `
+    + "Anyone you've already sent it to will see 'couldn't find'. Rename anyway?";
 }
 
 // Running batches by first day; ended ones newest first.
@@ -406,22 +427,22 @@ export async function startUpdate(root) {
 
   // ---- Add / edit form ----
   // batch = the running row being edited, or null for a new one (draft = starting values).
-  function renderForm(key, batch, draft = null) {
+  // kept = { name, values, error? }: what Karan typed, when coming back from the rename warning.
+  function renderForm(key, batch, draft = null, kept = null) {
     const isNew = batch === null;
-    const start = isNew ? draft : batch;
-    const nameInput = textInput('');
+    const start = kept?.values ?? (isNew ? draft : batch);
+    const nameInput = textInput(kept?.name ?? (isNew ? '' : batch.batch));
     nameInput.autocapitalize = 'none';
     const inputs = {};
     const form = el('form', 'panel');
-    if (isNew) {
-      const preview = el('p', 'meta', '');
-      const showLink = () => {
-        const link = batchLink(key, nameInput.value);
-        preview.textContent = link && `Link: ${link}`;
-      };
-      nameInput.addEventListener('input', showLink);
-      form.append(fieldRow('Link name (small letters, numbers, dashes)', nameInput), preview);
-    }
+    const preview = el('p', 'meta', '');
+    const showLink = () => {
+      const link = batchLink(key, nameInput.value);
+      preview.textContent = link && `Link: ${link}`;
+    };
+    nameInput.addEventListener('input', showLink);
+    showLink();
+    form.append(fieldRow('Link name (small letters, numbers, dashes)', nameInput), preview);
     for (const field of BATCH_FIELDS) {
       inputs[field] = textInput(start[field] ?? '', field === 'first_day' || field === 'last_day' ? 'date' : 'text');
       form.append(fieldRow(LABELS[field], inputs[field]));
@@ -430,7 +451,7 @@ export async function startUpdate(root) {
     errorBox.hidden = true;
     const save = el('button', 'btn primary', 'Save');
     save.type = 'submit';
-    const line = status('');
+    const line = kept?.error ? status(kept.error, 'error') : status('');
     const actions = el('div', 'actions');
     actions.append(save, button('Cancel', 'outline', () => renderProgram(key)));
     form.append(errorBox, actions, line);
@@ -445,7 +466,8 @@ export async function startUpdate(root) {
       const values = Object.fromEntries(BATCH_FIELDS.map((f) => [f, inputs[f].value.trim()]));
       // Save the name as the preview shows it, and show that in the field (as the ip wizard).
       const name = normaliseBatch(nameInput.value);
-      if (isNew) nameInput.value = name;
+      nameInput.value = name;
+      showLink();
       const errors = batchErrors(values, {
         isNew, name, program: key, batches: state.rows, today, loaded: batch,
       });
@@ -455,13 +477,16 @@ export async function startUpdate(root) {
       if (isNew) {
         body = { action: 'create', values: { program: key, batch: name, ...values } };
       } else {
-        const changes = changedValues(batch, values);
-        if (Object.keys(changes).length === 0) {
+        body = editRequest(key, batch, name, values);
+        if (body === null) {
           line.className = 'status';
           line.textContent = 'Nothing has changed.';
           return;
         }
-        body = { action: 'update', program: key, batch: batch.batch, values: changes };
+        if (body.newName) {
+          renderRenameConfirm(key, batch, body, { name, values });
+          return;
+        }
       }
       save.disabled = true;
       line.className = 'status';
@@ -479,6 +504,32 @@ export async function startUpdate(root) {
 
     const title = isNew ? `New ${PROGRAMS[key].name} batch` : `Edit "${batch.batch}"`;
     show(el('h1', '', title), form);
+  }
+
+  // ---- Rename warning, on the page ----
+  // body = the one editRequest body (name and any field changes). The script saves all of it or nothing,
+  // so a refusal goes back to the form with everything typed (kept) and the script's error.
+  function renderRenameConfirm(key, batch, body, kept) {
+    const line = status('');
+    const backToForm = (error) => renderForm(key, batch, null, error ? { ...kept, error } : kept);
+    const yes = button('Yes, rename', 'primary', async () => {
+      yes.disabled = true;
+      cancel.disabled = true;
+      line.textContent = 'Saving…';
+      const reply = await programsApi(body.action, body);
+      if (!reply.ok) {
+        backToForm(reply.error);
+        return;
+      }
+      const problem = await refresh();
+      renderProgram(key, problem ? { text: problem, kind: 'error' } : { text: `Saved. ${SAVED_NOTE}`, kind: 'ok' });
+    });
+    const cancel = button('Cancel', 'outline', () => backToForm(null));
+    const actions = el('div', 'actions');
+    actions.append(yes, cancel);
+    const panel = el('section', 'panel');
+    panel.append(el('p', '', renameWarning(key, batch.batch)), actions, line);
+    show(el('h1', '', `Rename "${batch.batch}" to "${body.newName}"?`), panel);
   }
 
   // ---- Program settings (who it's for; interest form for YES!+ / HPY) ----

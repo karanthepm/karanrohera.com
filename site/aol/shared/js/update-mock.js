@@ -2,7 +2,7 @@
 // clicked through without touching the real Sheet. Not linked from any page.
 // Passcode: anything except "wrong". Changes live in memory until the page reloads.
 // Same rules as apps-script/Code.gs, in a simpler form.
-import { BATCH_FIELDS } from './update.js';
+import { BATCH_FIELDS, nameError } from './update.js';
 
 const LOCKED = ['program', 'batch', 'ended', 'created_at'];
 
@@ -13,7 +13,7 @@ export function createMockScript(programRows, settingsRows, today) {
   const isRunning = (r) => r.ended === '' && today <= r.last_day;
   const findRunning = (program, batch) => programs.find((r) => r.program === program && r.batch === batch && isRunning(r));
 
-  function programsAction({ action, program, batch, values = {} }) {
+  function programsAction({ action, program, batch, newName, values = {} }) {
     if (action === 'list') return { ok: true, rows: programs.map((r) => ({ ...r })) };
     if (action === 'create') {
       if (findRunning(values.program, values.batch)) return fail(`"${values.batch}" is already used by a running batch.`);
@@ -27,10 +27,18 @@ export function createMockScript(programRows, settingsRows, today) {
     const row = findRunning(program, batch);
     if (!row) return fail('No running batch has this link name.');
     if (action === 'update') {
+      // As the script: a newName (not blank, not the old name) renames; any refusal writes nothing.
+      const renameTo = String(newName ?? '').trim();
+      const renaming = renameTo !== '' && renameTo !== batch;
+      if (renaming) {
+        const problem = nameError(renameTo, program, programs, today);
+        if (problem) return fail(problem);
+      }
       for (const [field, value] of Object.entries(values)) {
         if (BATCH_FIELDS.includes(field) && !LOCKED.includes(field)) row[field] = value;
       }
-      return { ok: true, changed: true, batch };
+      if (renaming) row.batch = renameTo;
+      return { ok: true, changed: true, batch: row.batch };
     }
     if (action === 'end') {
       row.ended = today;

@@ -2,8 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   BATCH_FIELDS, REQUIRED_FIELDS, batchErrors, draftFrom, changedValues, callScript, splitBatches,
-  modeFor, programsBody, settingsBody, messageForRow,
+  modeFor, programsBody, settingsBody, messageForRow, editRequest, renameWarning,
 } from '../site/aol/shared/js/update.js';
+import { createMockScript } from '../site/aol/shared/js/update-mock.js';
 import { toProgramBatches } from '../site/aol/shared/js/programs.js';
 import { buildMessage } from '../site/aol/shared/js/message.js';
 
@@ -234,4 +235,79 @@ test("update page's message from a script row equals the CSV path's message", ()
 test('no message for a row whose dates are broken', () => {
   assert.equal(messageForRow('hp', { ...SCRIPT_ROW, first_day: '' }), null);
   assert.equal(messageForRow('hp', { ...SCRIPT_ROW, first_day: '2026-12-28' }), null);
+});
+
+// ---- Rename a running batch (edit form) ----
+
+const LOADED = { ...VALID, program: 'sahaj', batch: 'test-rename', ended: '', created_at: '2026-12-01T10:00:00Z' };
+
+test('editRequest: name only sends values {} and newName', () => {
+  assert.deepEqual(editRequest('sahaj', LOADED, 'new-name', { ...VALID }),
+    { action: 'update', program: 'sahaj', batch: 'test-rename', values: {}, newName: 'new-name' });
+});
+
+test('editRequest: fields only sends no newName', () => {
+  assert.deepEqual(editRequest('sahaj', LOADED, 'test-rename', { ...VALID, venue: 'New place' }),
+    { action: 'update', program: 'sahaj', batch: 'test-rename', values: { venue: 'New place' } });
+});
+
+test('editRequest: name and fields go in one body', () => {
+  assert.deepEqual(editRequest('sahaj', LOADED, 'new-name', { ...VALID, venue: 'New place' }),
+    { action: 'update', program: 'sahaj', batch: 'test-rename', values: { venue: 'New place' }, newName: 'new-name' });
+});
+
+test('editRequest: nothing changed gives null', () => {
+  assert.equal(editRequest('sahaj', LOADED, 'test-rename', { ...VALID }), null);
+});
+
+test('editRequest: a name that normalises to the old one is not a rename', () => {
+  assert.equal(editRequest('sahaj', LOADED, '  Test-Rename ', { ...VALID }), null);
+  const body = editRequest('sahaj', LOADED, 'TEST-RENAME', { ...VALID, venue: 'New place' });
+  assert.equal('newName' in body, false);
+});
+
+test('editRequest: the new name is sent normalised, as the preview shows it', () => {
+  assert.equal(editRequest('sahaj', LOADED, ' New Name ', { ...VALID }).newName, 'new-name');
+});
+
+test('renameWarning is the exact sentence with the old link', () => {
+  assert.equal(renameWarning('sahaj', 'test-rename'),
+    "The old link karanrohera.com/aol/sahaj/test-rename will stop working. Anyone you've already sent it to will see 'couldn't find'. Rename anyway?");
+});
+
+test('batchErrors in edit mode: a new name used by another running batch of the program is refused, the unchanged name is fine', () => {
+  const batches = [row('sahaj', 'test-rename'), row('sahaj', 'taken'), row('hp', 'other-program'),
+    row('sahaj', 'gone', { ended: '2026-12-02' })];
+  const options = { isNew: false, program: 'sahaj', batches, loaded: LOADED };
+  assert.deepEqual(check({}, { ...options, name: 'taken' }), ['"taken" is already used by a running batch.']);
+  assert.deepEqual(check({}, { ...options, name: 'Taken ' }), ['"taken" is already used by a running batch.']);
+  assert.deepEqual(check({}, { ...options, name: 'test-rename' }), []);
+  assert.deepEqual(check({}, { ...options, name: ' Test-Rename' }), []);
+  assert.deepEqual(check({}, { ...options, name: 'other-program' }), []);
+  assert.deepEqual(check({}, { ...options, name: 'gone' }), []);
+  assert.deepEqual(check({}, { ...options, name: 'aol' }), ['"aol" is used by the website itself. Please pick another name.']);
+  assert.deepEqual(check({}, { ...options, name: '' }), ['Please type a link name.']);
+});
+
+test("mock script's update renames a running batch, and refuses a taken name writing nothing", async () => {
+  const rows = [row('sahaj', 'test-rename', { venue: 'Old' }), row('sahaj', 'taken'), row('hp', 'hp-name')];
+  const send = createMockScript(rows, [], TODAY);
+  const list = async () => (await send(programsBody('p', 'list'))).rows.filter((r) => r.program === 'sahaj');
+
+  const refused = await send(programsBody('p', 'update', {
+    program: 'sahaj', batch: 'test-rename', newName: 'taken', values: { venue: 'New' },
+  }));
+  assert.deepEqual(refused, { ok: false, error: '"taken" is already used by a running batch.' });
+  const reserved = await send(programsBody('p', 'update', { program: 'sahaj', batch: 'test-rename', newName: 'aol', values: {} }));
+  assert.equal(reserved.ok, false);
+  assert.deepEqual((await list()).map((r) => [r.batch, r.venue]), [['test-rename', 'Old'], ['taken', undefined]]);
+
+  const renamed = await send(programsBody('p', 'update', {
+    program: 'sahaj', batch: 'test-rename', newName: 'hp-name', values: { venue: 'New' },
+  }));
+  assert.deepEqual(renamed, { ok: true, changed: true, batch: 'hp-name' });
+  assert.deepEqual((await list()).map((r) => [r.batch, r.venue]), [['hp-name', 'New'], ['taken', undefined]]);
+
+  const sameName = await send(programsBody('p', 'update', { program: 'sahaj', batch: 'hp-name', newName: 'hp-name', values: {} }));
+  assert.deepEqual(sameName, { ok: true, changed: true, batch: 'hp-name' });
 });
