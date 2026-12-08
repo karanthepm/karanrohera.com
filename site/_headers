@@ -1,0 +1,4 @@
+# Cloudflare Pages headers. karanrohera.pages.dev is a public copy of karanrohera.com; this keeps it
+# out of search engines. The absolute-URL form applies to that host only, so karanrohera.com is unaffected.
+https://karanrohera.pages.dev/*
+  X-Robots-Tag: noindex

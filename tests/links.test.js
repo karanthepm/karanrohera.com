@@ -126,6 +126,12 @@ test('_redirects: no line points outside site/', () => {
   }
 });
 
+test('_headers keeps the pages.dev copy out of search engines', () => {
+  const lines = readFileSync(site('_headers'), 'utf8').split('\n')
+    .filter((line) => line.trim() !== '' && !line.trim().startsWith('#'));
+  assert.deepEqual(lines, ['https://karanrohera.pages.dev/*', '  X-Robots-Tag: noindex']);
+});
+
 test('the ip samples live in a folder, not at the top of /ip', () => {
   assert.ok(existsSync(site('ip/sample/sample-data.csv')));
   assert.ok(existsSync(site('ip/sample/sample-data-v1.1.csv')));
