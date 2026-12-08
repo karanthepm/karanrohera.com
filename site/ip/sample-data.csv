@@ -1,0 +1,21 @@
+Key,What to fill,Value
+season_look,Season look (Winter / Christmas / Spring / Summer),Winter
+season_title,"Season title, e.g. Winter Vacations Special",Winter Vacations Special
+area,"Area, e.g. North Delhi",North Delhi
+teachers,"Teacher name(s), e.g. Karan Rohera & Priya Sharma",Karan Rohera
+dates,Dates,31st Dec 2026 to 3rd Jan 2027
+message_time,"Time line for WhatsApp, e.g. 10 AM onwards",10 AM onwards
+venue,Venue (full address),"Mandir Hall, Dharam Kunj Appt., Sector 9, Rohini Delhi"
+juniors_timing,IP Juniors (5-8) timing,7:00 – 9:00 PM
+kids_timing,IP Kids & Utkarsh Yoga (8-13) timing,10:00 AM – 3:30 PM
+teens_timing,IP Teens & Medha Yoga (13-18) timing,1:00 – 6:15 PM
+link_juniors_new,Link: IP Juniors – New student,https://www.artofliving.online/registration.php?event_id=1078969&ct_id=914&pkg_id=23903
+link_juniors_repeat,Link: IP Juniors – Repeater,https://www.artofliving.online/registration.php?event_id=1078969&ct_id=914&pkg_id=23903&dis_id=SVBKXzIwMjRfMTJfMjBfMTZfNTJfMzVAIzYwQCMyMDI0QCMxQCNSZWc=
+link_kids_new,Link: IP Kids – New student,https://www.artofliving.online/registration.php?event_id=1078973&ct_id=911&pkg_id=23904
+link_kids_repeat,Link: IP Kids repeater,https://www.artofliving.online/registration.php?event_id=1078973&ct_id=911&pkg_id=23904&dis_id=SVBLXzIwMjRfMTJfMjBfMTZfNTFfMDVAIzYwQCMyMDI0QCMyQCNSZWc=
+link_utkarsh_repeat,Link: Utkarsh Yoga repeater,https://www.artofliving.online/registration.php?event_id=1078973&ct_id=911&pkg_id=23904&dis_id=SVBLXzIwMjRfMTJfMjBfMTZfNTFfMDVAIzIwQCMyMDI0QCMxQCNSZWc=
+link_teens_new,Link: IP Teens – New student,https://www.artofliving.online/registration.php?event_id=1080904&ct_id=912&pkg_id=24209
+link_teens_repeat,Link: IP Teens repeater,https://www.artofliving.online/registration.php?event_id=1080904&ct_id=912&pkg_id=24209&dis_id=SVBUXzIwMjRfMTJfMjBfMTZfNTFfNDlAIzYwQCMyMDI0QCMyQCNSZWc=
+link_medha_repeat,Link: Medha Yoga repeater,https://www.artofliving.online/registration.php?event_id=1080904&ct_id=912&pkg_id=24209&dis_id=SVBUXzIwMjRfMTJfMjBfMTZfNTFfNDlAIzIwQCMyMDI0QCMxQCNSZWc=
+phone_1,Phone 1 (required),97160 30423
+phone_2,Phone 2 (optional),9818734540

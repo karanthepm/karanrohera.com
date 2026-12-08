@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg">
+  <symbol id="sleigh" viewBox="0 0 200 100">
+    <!-- reindeer -->
+    <g fill="#8B5A2B">
+      <ellipse cx="38" cy="52" rx="20" ry="9"/>
+      <rect x="22" y="58" width="4" height="16" rx="2"/>
+      <rect x="30" y="58" width="4" height="16" rx="2"/>
+      <rect x="44" y="58" width="4" height="16" rx="2"/>
+      <rect x="51" y="58" width="4" height="16" rx="2"/>
+      <path d="M52 50 q8 -4 10 -14 l5 2 q-2 12 -12 17z"/>
+      <ellipse cx="66" cy="35" rx="7" ry="5"/>
+    </g>
+    <g stroke="#6B4423" stroke-width="2.5" fill="none" stroke-linecap="round">
+      <path d="M64 30 l-3 -10 M61 24 l-5 -3 M64 30 l4 -11 M67 23 l5 -3"/>
+    </g>
+    <circle cx="72" cy="35" r="2.8" fill="#E53935"/>
+    <circle cx="65" cy="33" r="1.2" fill="#1B1B1B"/>
+    <!-- reins -->
+    <path d="M70 38 Q100 30 118 46" stroke="#C0392B" stroke-width="1.8" fill="none"/>
+    <!-- sleigh -->
+    <path d="M108 48 h58 q14 0 14 14 v6 q0 8 -8 8 h-62 q-10 0 -10 -10z" fill="#C62828"/>
+    <path d="M100 82 h82 q10 0 12 -8" stroke="#F2B705" stroke-width="4" fill="none" stroke-linecap="round"/>
+    <path d="M112 76 v6 M170 76 v6" stroke="#F2B705" stroke-width="3"/>
+    <!-- santa -->
+    <circle cx="138" cy="30" r="10" fill="#F5C9A8"/>
+    <path d="M128 28 q10 -20 22 -2z" fill="#D32F2F"/>
+    <circle cx="152" cy="22" r="3.5" fill="#FFFFFF"/>
+    <path d="M128 28 h22" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round"/>
+    <path d="M130 33 q8 16 16 0" fill="#FFFFFF"/>
+    <rect x="126" y="40" width="26" height="14" rx="6" fill="#D32F2F"/>
+    <!-- gift sack -->
+    <path d="M156 34 q10 -6 16 4 q4 10 -4 14 h-14z" fill="#8D6E63"/>
+    <rect x="160" y="30" width="9" height="9" fill="#2E7D32"/>
+  </symbol>
+
+  <symbol id="gift" viewBox="0 0 100 100">
+    <rect x="18" y="40" width="64" height="48" rx="5" fill="#C62828"/>
+    <rect x="12" y="30" width="76" height="16" rx="4" fill="#E53935"/>
+    <rect x="45" y="30" width="10" height="58" fill="#F2B705"/>
+    <path d="M50 30 q-22 -22 -26 -4 q4 8 26 4z M50 30 q22 -22 26 -4 q-4 8 -26 4z" fill="#F2B705"/>
+  </symbol>
+
+  <symbol id="tree" viewBox="0 0 100 100">
+    <rect x="44" y="80" width="12" height="14" fill="#6D4C41"/>
+    <path d="M50 8 L80 44 H64 L86 70 H68 L90 84 H10 L32 70 H14 L36 44 H20z" fill="#2E7D32"/>
+    <path d="M50 2 l3 7 h7 l-6 4 2 7 -6 -4 -6 4 2 -7 -6 -4 h7z" fill="#F2B705"/>
+    <circle cx="40" cy="40" r="3.5" fill="#E53935"/>
+    <circle cx="60" cy="56" r="3.5" fill="#F2B705"/>
+    <circle cx="36" cy="68" r="3.5" fill="#42A5F5"/>
+    <circle cx="66" cy="76" r="3.5" fill="#E53935"/>
+    <circle cx="52" cy="30" r="3" fill="#42A5F5"/>
+  </symbol>
+
+  <symbol id="holly" viewBox="0 0 100 100">
+    <path d="M50 52 C30 30 12 40 8 30 C14 50 26 48 22 62 C34 56 40 66 50 52z" fill="#2E7D32"/>
+    <path d="M50 52 C70 30 88 40 92 30 C86 50 74 48 78 62 C66 56 60 66 50 52z" fill="#388E3C"/>
+    <circle cx="44" cy="56" r="7" fill="#C62828"/>
+    <circle cx="56" cy="56" r="7" fill="#D32F2F"/>
+    <circle cx="50" cy="64" r="7" fill="#E53935"/>
+  </symbol>
+
+  <symbol id="bell" viewBox="0 0 100 100">
+    <path d="M50 14 q-26 4 -26 40 v14 h52 v-14 q0 -36 -26 -40z" fill="#F2B705"/>
+    <rect x="18" y="66" width="64" height="10" rx="5" fill="#E0A800"/>
+    <circle cx="50" cy="82" r="7" fill="#E0A800"/>
+    <path d="M38 12 q12 -10 24 0" stroke="#C62828" stroke-width="6" fill="none" stroke-linecap="round"/>
+  </symbol>
+
+  <symbol id="star" viewBox="0 0 100 100">
+    <path d="M50 6 l12 28 30 3 -23 20 7 30 -26 -16 -26 16 7 -30 -23 -20 30 -3z" fill="#F2B705"/>
+  </symbol>
+
+  <symbol id="snowflake" viewBox="0 0 100 100">
+    <g stroke="#8CC8EE" stroke-width="7" stroke-linecap="round" opacity="0.95">
+      <path d="M50 10 V90 M15 30 L85 70 M15 70 L85 30"/>
+      <path d="M50 22 l-8 -8 M50 22 l8 -8 M50 78 l-8 8 M50 78 l8 8"/>
+    </g>
+  </symbol>
+</svg>

@@ -1,0 +1,187 @@
+/* Season palettes — the layout is identical across seasons. */
+body[data-season="winter"] {
+  --bg: linear-gradient(180deg, #9FD3F2 0%, #E6F6FF 100%);
+  --text: #0B2A4A;
+  --primary: #0B2A4A;
+  --on-primary: #FFFFFF;
+  --accent: #0B2A4A;
+}
+body[data-season="christmas"] {
+  --bg: linear-gradient(180deg, #FFF8EC 0%, #FDECEC 100%);
+  --text: #3A1F1F;
+  --primary: #B3121D;
+  --on-primary: #FFFFFF;
+  --accent: #1E6B3A;
+}
+body[data-season="spring"] {
+  --bg: linear-gradient(180deg, #DFF5E1 0%, #F6FFF4 100%);
+  --text: #1B3A1E;
+  --primary: #2E7D32;
+  --on-primary: #FFFFFF;
+  --accent: #2E7D32;
+}
+body[data-season="summer"] {
+  --bg: linear-gradient(180deg, #FFE29A 0%, #FFB36B 100%);
+  --text: #4A2A0A;
+  --primary: #C2410C;
+  --on-primary: #FFFFFF;
+  --accent: #C2410C;
+}
+
+* { box-sizing: border-box; }
+
+html, body { margin: 0; min-height: 100%; }
+
+body {
+  background: var(--bg) fixed;
+  background-color: #E6F6FF;
+  color: var(--text);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  line-height: 1.4;
+}
+
+.page {
+  max-width: 480px;
+  margin: 0 auto;
+  padding: 24px 16px 40px;
+  text-align: center;
+}
+
+.logo {
+  display: block;
+  width: 96px;
+  height: 96px;
+  margin: 0 auto 12px;
+  border-radius: 50%;
+  background: #FFFFFF;
+  object-fit: contain;
+  padding: 6px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+}
+
+.heading { font-size: 1.3rem; margin: 4px 0 10px; }
+.meta { margin: 4px 0; font-weight: 600; }
+.dates { color: var(--accent); }
+.loading, .fallback { margin: 24px 0; font-weight: 600; }
+
+.card {
+  background: #FFFFFF;
+  border-radius: 14px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.10);
+  padding: 14px;
+  margin: 14px 0;
+  text-align: left;
+}
+.card-title { font-size: 1.05rem; margin: 0 0 2px; color: var(--text); }
+.card-timing { margin: 0 0 10px; font-size: 0.92rem; opacity: 0.85; }
+
+.buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+
+.btn {
+  flex: 1 1 120px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  font-weight: 600;
+  font-size: 0.92rem;
+  text-align: center;
+  text-decoration: none;
+}
+.btn.primary { background: var(--primary); color: var(--on-primary); border: 2px solid var(--primary); }
+.btn.outline { background: #FFFFFF; color: var(--primary); border: 2px solid var(--primary); }
+.btn.contact { background: #F3F4F6; color: #4B5563; border: 2px dashed #9CA3AF; }
+
+.contact { margin-top: 20px; font-weight: 600; }
+.contact a { color: var(--text); }
+.teachers { margin: 0 0 4px; }
+.phones { margin: 0; }
+
+/* Seasonal decorations scattered down both sides, behind the content. */
+body { position: relative; overflow-x: hidden; }
+.page { position: relative; z-index: 1; }
+.decor {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 0;
+}
+.decor-item {
+  position: absolute;
+  top: var(--top);
+  width: calc(var(--size) * 0.62);
+  height: calc(var(--size) * 0.62);
+  transform: rotate(var(--rot));
+  opacity: 0.9;
+}
+/* Phones: peek in from the edges, partly hidden behind the cards. */
+.decor-item.left { left: calc(var(--size) * -0.22); }
+.decor-item.right { right: calc(var(--size) * -0.22); }
+
+.decor-item.outer { display: none; }
+
+/* Wider screens: full size in the empty space beside the content. */
+@media (min-width: 760px) {
+  .decor-item { width: var(--size); height: var(--size); opacity: 1; }
+  .decor-item.left { left: calc(50% - 240px - var(--size) - 48px); }
+  .decor-item.right { right: calc(50% - 240px - var(--size) - 48px); }
+}
+
+/* Laptops: a second, outer column fills the remaining side space. */
+@media (min-width: 1100px) {
+  .decor-item.outer { display: block; }
+  .decor-item.outer.left { left: calc(50% - 240px - var(--size) - 220px); }
+  .decor-item.outer.right { right: calc(50% - 240px - var(--size) - 220px); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .decor-item.drift { animation: drift 7s ease-in-out infinite alternate; }
+  .decor-item.glide { animation: glide 9s ease-in-out infinite alternate; }
+}
+@keyframes drift {
+  from { transform: rotate(var(--rot)) translateY(0); }
+  to { transform: rotate(calc(var(--rot) + 12deg)) translateY(14px); }
+}
+@keyframes glide {
+  from { transform: rotate(var(--rot)) translateX(0); }
+  to { transform: rotate(var(--rot)) translateX(-18px) translateY(-6px); }
+}
+
+/* Message and wizard pages share the base look. */
+.panel {
+  background: #FFFFFF;
+  border-radius: 14px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.10);
+  padding: 14px;
+  margin: 14px 0;
+  text-align: left;
+}
+.message-text { white-space: pre-wrap; word-break: break-word; font-family: inherit; margin: 0; }
+.warnings { color: #B45309; text-align: left; padding-left: 18px; }
+.actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.actions .btn, .actions button { flex: 1 1 140px; }
+button.btn { cursor: pointer; font-family: inherit; }
+button.btn:disabled { opacity: 0.6; cursor: wait; }
+
+label.field { display: block; margin: 10px 0; font-weight: 600; text-align: left; }
+label.field input, label.field select {
+  display: block;
+  width: 100%;
+  margin-top: 4px;
+  padding: 10px;
+  font-size: 1rem;
+  border: 1.5px solid #CBD5E1;
+  border-radius: 8px;
+  font-family: inherit;
+}
+/* Long registration links wrap inside the review box instead of spilling out */
+.panel p { overflow-wrap: anywhere; }
+/* Wizard choice lists (start from which batch, which look) */
+label.field.choice { display: flex; align-items: center; gap: 10px; font-weight: 500; cursor: pointer; }
+label.field.choice input { display: inline; width: auto; margin: 0; flex: none; }
+.status { font-weight: 600; margin: 10px 0; }
+.status.error { color: #B91C1C; }
+.status.ok { color: #15803D; }

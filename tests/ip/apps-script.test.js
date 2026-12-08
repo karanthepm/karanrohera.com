@@ -1,0 +1,432 @@
+// Runs apps-script/Code.gs in a Node sandbox with small in-memory stand-ins for the
+// Google services it uses (Sheet, Script properties, lock, text output, date formatting).
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import vm from 'node:vm';
+import { BATCH_COLUMNS } from '../js/settings.js';
+
+const CODE = readFileSync(new URL('../apps-script/Code.gs', import.meta.url), 'utf8');
+const PASSCODE = 'test-passcode';
+
+function fakeSheet(grid) {
+  const writes = [];
+  const formats = [];
+  const width = () => Math.max(0, ...grid.map((r) => r.length));
+  return {
+    grid, writes, formats,
+    getLastRow: () => grid.length,
+    getLastColumn: () => width(),
+    getRange(row, col, rows, cols) {
+      if (rows < 1 || cols < 1) throw new Error('The number of rows/columns in the range must be at least 1.');
+      const range = {
+        getValues: () => Array.from({ length: rows }, (_, r) =>
+          Array.from({ length: cols }, (_, c) => grid[row - 1 + r]?.[col - 1 + c] ?? '')),
+        setValues(values) {
+          assert.equal(values.length, rows, 'setValues row count matches range');
+          writes.push({ row, col, rows, cols });
+          values.forEach((line, r) => {
+            assert.equal(line.length, cols, 'setValues column count matches range');
+            grid[row - 1 + r] ??= [];
+            line.forEach((v, c) => { grid[row - 1 + r][col - 1 + c] = v; });
+          });
+          return range;
+        },
+        setNumberFormat(format) { formats.push({ row, col, rows, cols, format }); return range; },
+      };
+      return range;
+    },
+  };
+}
+
+const PROGRAM_HEADERS = ['program', 'batch', 'ended', 'first_day', 'last_day', 'created_at', 'teachers', 'venue',
+  'maps_link', 'slot1_label', 'slot1_time', 'slot1_link', 'slot2_label', 'slot2_time', 'slot2_link', 'phone_1', 'phone_2'];
+const SETTINGS_HEADERS = ['program', 'for_line', 'interest_form'];
+
+// grid: first tab ("Sheet1", Intuition). programs / settings: the "Programs" and "Settings" tabs
+// (null = the tab does not exist). now: fake clock (ms). props: extra Script properties.
+function makeScript({
+  grid,
+  programs = [[...PROGRAM_HEADERS]],
+  settings = [[...SETTINGS_HEADERS]],
+  now = Date.parse('2026-12-07T06:00:00Z'),
+  props = {},
+}) {
+  const clock = { now };
+  const store = new Map(Object.entries({ PASSCODE, ...props }));
+  const sheet = fakeSheet(grid);
+  const tabs = { Sheet1: sheet }; // in tab order
+  if (programs) tabs.Programs = fakeSheet(programs);
+  if (settings) tabs.Settings = fakeSheet(settings);
+  const spreadsheet = { getSheets: () => Object.values(tabs), getSheetByName: (name) => tabs[name] ?? null };
+  class FakeDate extends Date {
+    constructor(...args) { if (args.length === 0) super(clock.now); else super(...args); }
+    static now() { return clock.now; }
+  }
+  const sandbox = {
+    Date: FakeDate,
+    PropertiesService: { getScriptProperties: () => ({
+      getProperty: (k) => (store.has(k) ? store.get(k) : null),
+      setProperty: (k, v) => { store.set(k, String(v)); },
+    }) },
+    LockService: { getScriptLock: () => ({ tryLock: () => true, releaseLock() {} }) },
+    SpreadsheetApp: { getActiveSpreadsheet: () => spreadsheet, flush() {} },
+    ContentService: {
+      MimeType: { JSON: 'json' },
+      createTextOutput: (text) => ({ text, setMimeType() { return this; } }),
+    },
+    Utilities: {
+      formatDate(date, timeZone, pattern) {
+        assert.equal(pattern, 'yyyy-MM-dd');
+        const parts = new Intl.DateTimeFormat('en-GB', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' })
+          .formatToParts(new Date(date.getTime()));
+        const part = (t) => parts.find((p) => p.type === t).value;
+        return `${part('year')}-${part('month')}-${part('day')}`;
+      },
+    },
+  };
+  vm.createContext(sandbox);
+  vm.runInContext(CODE, sandbox);
+  const post = (body) => {
+    const contents = typeof body === 'string' ? body : JSON.stringify({ passcode: PASSCODE, ...body });
+    return JSON.parse(sandbox.doPost({ postData: { contents } }).text);
+  };
+  return { post, sheet, programsSheet: tabs.Programs, settingsSheet: tabs.Settings, store, clock, doPost: sandbox.doPost };
+}
+
+// A row in BATCH_COLUMNS order from a few named values.
+function row(values) {
+  return BATCH_COLUMNS.map((k) => values[k] ?? '');
+}
+const H = BATCH_COLUMNS;
+const col = (name) => H.indexOf(name);
+function baseGrid() {
+  return [
+    [...H],
+    row({ batch: 'winter-rohini', show_on_main: 'TRUE', last_day: '2027-01-03', area: 'North Delhi', phone_1: '97160 30423', season_look: 'Winter' }),
+    row({ batch: 'winter-rohini-2', last_day: '2027-01-10', created_at: '2026-12-06T10:00:00.000Z', area: 'North Delhi', season_look: 'Christmas' }),
+    row({ batch: 'summer-old', ended: '2026-06-30', last_day: '2026-06-21', created_at: '2026-04-01T00:00:00.000Z', season_look: 'Summer' }),
+  ];
+}
+
+test('null body → Bad request', () => {
+  const { doPost } = makeScript({ grid: baseGrid() });
+  assert.deepEqual(JSON.parse(doPost({ postData: { contents: 'null' } }).text), { ok: false, error: 'Bad request.' });
+  assert.deepEqual(JSON.parse(doPost({}).text), { ok: false, error: 'Bad request.' });
+  assert.deepEqual(JSON.parse(doPost({ postData: { contents: '{not json' } }).text), { ok: false, error: 'Bad request.' });
+});
+
+test('wrong passcode refused and counted; 10th locks for 5 minutes; a try after 5 minutes is accepted again', () => {
+  const { post, store, clock } = makeScript({ grid: baseGrid() });
+  const wrong = () => post(JSON.stringify({ passcode: 'nope', action: 'list' }));
+  for (let i = 1; i <= 9; i++) assert.deepEqual(wrong(), { ok: false, error: 'Wrong passcode.' });
+  assert.equal(store.get('WRONG_COUNT'), '9');
+  wrong(); // 10th
+  assert.deepEqual(post({ action: 'list' }), { ok: false, error: 'Too many wrong passcodes. Try again in 5 minutes.' });
+  clock.now += 4 * 60 * 1000 + 59 * 1000;
+  assert.equal(post({ action: 'list' }).ok, false, 'still locked at 4:59');
+  clock.now += 2 * 1000;
+  assert.equal(post({ action: 'list' }).ok, true, 'open again after 5 minutes');
+  assert.equal(store.get('WRONG_COUNT'), '0');
+});
+
+test('list returns all rows as objects', () => {
+  const { post } = makeScript({ grid: baseGrid() });
+  const result = post({ action: 'list' });
+  assert.equal(result.ok, true);
+  assert.deepEqual(result.rows.map((r) => r.batch), ['winter-rohini', 'winter-rohini-2', 'summer-old']);
+  assert.equal(result.rows[0].show_on_main, 'TRUE');
+  assert.equal(result.rows[2].ended, '2026-06-30');
+  assert.deepEqual(Object.keys(result.rows[0]), H);
+});
+
+test('list reads date and checkbox cells as text', () => {
+  const grid = baseGrid();
+  grid[1][col('last_day')] = new Date(Date.UTC(2027, 0, 2, 20, 0)); // 3 Jan 2027 01:30 in India
+  grid[1][col('show_on_main')] = true;
+  grid[2][col('show_on_main')] = false;
+  const { post } = makeScript({ grid });
+  const [first, second] = post({ action: 'list' }).rows;
+  assert.equal(first.last_day, '2027-01-03');
+  assert.equal(first.show_on_main, 'TRUE');
+  assert.equal(second.show_on_main, '');
+});
+
+test('the old one-batch Sheet layout is refused with a clear message', () => {
+  const { post, sheet } = makeScript({ grid: [['Key', 'What to fill', 'Value'], ['area', 'Area', 'North Delhi']] });
+  const result = post({ action: 'list' });
+  assert.equal(result.ok, false);
+  assert.match(result.error, /old layout/);
+  assert.equal(sheet.writes.length, 0);
+});
+
+test('unknown action is refused', () => {
+  const { post } = makeScript({ grid: baseGrid() });
+  assert.deepEqual(post({ action: 'drop' }), { ok: false, error: 'Unknown action.' });
+});
+
+test('create appends a row with created_at; refuses reserved, invalid and running-duplicate names; allows reusing an ended name', () => {
+  const { post, sheet } = makeScript({ grid: baseGrid() });
+  const values = { batch: 'christmas-pitampura', last_day: '2026-12-28', area: 'Pitampura', phone_1: '+91 98100 00000', notes: 'ignored', ended: '2026-01-01', created_at: 'x' };
+  const made = post({ action: 'create', values });
+  assert.deepEqual(made, { ok: true, batch: 'christmas-pitampura' });
+  const added = sheet.grid[4];
+  assert.equal(added[col('batch')], 'christmas-pitampura');
+  assert.equal(added[col('area')], 'Pitampura');
+  assert.equal(added[col('phone_1')], '+91 98100 00000');
+  assert.equal(added[col('ended')], '', 'cannot create an ended batch');
+  assert.equal(added[col('created_at')], '2026-12-07T06:00:00.000Z');
+  assert.equal(added.length, H.length);
+  assert.equal(sheet.writes.length, 1, 'one write per action');
+  assert.ok(sheet.formats.some((f) => f.format === '@'), 'written as plain text');
+
+  assert.match(post({ action: 'create', values: { batch: 'share', last_day: '2027-01-01' } }).error, /website/);
+  assert.match(post({ action: 'create', values: { batch: 'Winter Rohini', last_day: '2027-01-01' } }).error, /small letters/);
+  assert.match(post({ action: 'create', values: { batch: 'winter-rohini', last_day: '2027-01-01' } }).error, /already used/);
+  assert.match(post({ action: 'create', values: { batch: 'new-one' } }).error, /last day/i);
+  assert.match(post({ action: 'create', values: { batch: 'new-one', last_day: '3rd Jan' } }).error, /last day/i);
+  assert.equal(post({ action: 'create' }).ok, false, 'no values');
+
+  assert.equal(post({ action: 'create', values: { batch: 'summer-old', last_day: '2027-06-21' } }).ok, true);
+  assert.equal(sheet.grid.length, 6);
+});
+
+test('create with show on main moves the main link to the new batch', () => {
+  const { post, sheet } = makeScript({ grid: baseGrid() });
+  post({ action: 'create', values: { batch: 'new-one', last_day: '2027-01-20', show_on_main: 'TRUE' } });
+  const featured = sheet.grid.slice(1).filter((r) => r[col('show_on_main')] === 'TRUE').map((r) => r[col('batch')]);
+  assert.deepEqual(featured, ['new-one']);
+});
+
+test('update changes only known fields of the running row; cannot rename; refuses ended row', () => {
+  const { post, sheet } = makeScript({ grid: baseGrid() });
+  const result = post({ action: 'update', batch: 'winter-rohini-2', values: { area: 'Rohini', batch: 'renamed', ended: '2026-12-01', created_at: 'x', notes: 'y', last_day: '2027-01-11' } });
+  assert.deepEqual(result, { ok: true, written: 2 });
+  const r = sheet.grid[2];
+  assert.equal(r[col('batch')], 'winter-rohini-2');
+  assert.equal(r[col('area')], 'Rohini');
+  assert.equal(r[col('last_day')], '2027-01-11');
+  assert.equal(r[col('ended')], '');
+  assert.equal(r[col('created_at')], '2026-12-06T10:00:00.000Z');
+  assert.equal(sheet.writes.length, 1);
+
+  assert.match(post({ action: 'update', batch: 'summer-old', values: { area: 'x' } }).error, /ended/);
+  assert.match(post({ action: 'update', batch: 'nope', values: { area: 'x' } }).error, /No running batch/);
+  assert.match(post({ action: 'update', batch: 'winter-rohini', values: { last_day: 'soon' } }).error, /last day/i);
+});
+
+test('update with show on main keeps exactly one batch on the main link', () => {
+  const { post, sheet } = makeScript({ grid: baseGrid() });
+  post({ action: 'update', batch: 'winter-rohini-2', values: { show_on_main: 'TRUE' } });
+  const featured = sheet.grid.slice(1).filter((r) => r[col('show_on_main')] === 'TRUE').map((r) => r[col('batch')]);
+  assert.deepEqual(featured, ['winter-rohini-2']);
+  post({ action: 'update', batch: 'winter-rohini-2', values: { show_on_main: '' } });
+  assert.equal(sheet.grid[2][col('show_on_main')], '');
+});
+
+test('end sets today and clears show_on_main', () => {
+  const { post, sheet } = makeScript({ grid: baseGrid(), now: Date.parse('2026-12-07T20:00:00Z') }); // 8 Dec in India
+  assert.deepEqual(post({ action: 'end', batch: 'winter-rohini' }), { ok: true });
+  assert.equal(sheet.grid[1][col('ended')], '2026-12-08');
+  assert.equal(sheet.grid[1][col('show_on_main')], '');
+  assert.match(post({ action: 'end', batch: 'winter-rohini' }).error, /has ended/);
+  assert.match(post({ action: 'end', batch: 'nope' }).error, /No running batch/);
+});
+
+test('reopen allowed when last day not passed and name free; refused otherwise', () => {
+  const grid = baseGrid();
+  grid[1][col('ended')] = '2026-12-06'; // winter-rohini ended by mistake
+  const { post, sheet, clock } = makeScript({ grid });
+  assert.deepEqual(post({ action: 'reopen', batch: 'winter-rohini' }), { ok: true });
+  assert.equal(sheet.grid[1][col('ended')], '');
+
+  assert.match(post({ action: 'reopen', batch: 'summer-old' }).error, /last day has passed/);
+  assert.match(post({ action: 'reopen', batch: 'nope' }).error, /No ended batch/);
+
+  post({ action: 'end', batch: 'winter-rohini' });
+  post({ action: 'create', values: { batch: 'winter-rohini', last_day: '2027-02-01' } });
+  assert.match(post({ action: 'reopen', batch: 'winter-rohini' }).error, /running batch already uses/);
+
+  clock.now = Date.parse('2027-01-04T06:00:00Z');
+  const late = makeScript({ grid: (() => { const g = baseGrid(); g[1][col('ended')] = '2026-12-06'; return g; })(), now: clock.now });
+  assert.match(late.post({ action: 'reopen', batch: 'winter-rohini' }).error, /last day has passed/);
+});
+
+test('feature sets one TRUE and clears the rest', () => {
+  const grid = baseGrid();
+  grid[3][col('show_on_main')] = 'TRUE'; // stray flag on an ended row
+  const { post, sheet } = makeScript({ grid });
+  assert.deepEqual(post({ action: 'feature', batch: 'winter-rohini-2' }), { ok: true });
+  assert.deepEqual(sheet.grid.slice(1).map((r) => r[col('show_on_main')]), ['', 'TRUE', '']);
+  assert.equal(sheet.writes.length, 1);
+  assert.match(post({ action: 'feature', batch: 'summer-old' }).error, /has ended/);
+});
+
+test('a running batch past 15 days after its last day counts as ended on the server too', () => {
+  const { post } = makeScript({ grid: baseGrid(), now: Date.parse('2027-01-19T06:00:00Z') });
+  assert.match(post({ action: 'update', batch: 'winter-rohini', values: { area: 'x' } }).error, /ended/);
+  assert.equal(post({ action: 'create', values: { batch: 'winter-rohini', last_day: '2027-06-01' } }).ok, true);
+});
+
+test('an empty row in the middle of the Sheet stays put and is not listed', () => {
+  const grid = baseGrid();
+  grid.splice(2, 0, H.map(() => ''));
+  const { post, sheet } = makeScript({ grid });
+  assert.deepEqual(post({ action: 'list' }).rows.map((r) => r.batch), ['winter-rohini', 'winter-rohini-2', 'summer-old']);
+  post({ action: 'update', batch: 'winter-rohini', values: { area: 'Rohini' } });
+  assert.deepEqual(sheet.grid.map((r) => r[col('batch')]), ['batch', 'winter-rohini', '', 'winter-rohini-2', 'summer-old']);
+});
+
+test('create refuses a last day that has already passed', () => {
+  const { post, sheet } = makeScript({ grid: baseGrid() });
+  assert.match(post({ action: 'create', values: { batch: 'summer-new', last_day: '2026-06-21' } }).error, /already passed/);
+  assert.equal(sheet.writes.length, 0);
+  assert.equal(post({ action: 'create', values: { batch: 'today-one', last_day: '2026-12-07' } }).ok, true);
+});
+
+// ---- Programs and Settings tabs (Happiness, Sahaj Samadhi, YES!+ / HPY) ----
+
+const pcol = (name) => PROGRAM_HEADERS.indexOf(name);
+function programRow(values) {
+  return PROGRAM_HEADERS.map((k) => values[k] ?? '');
+}
+const HP_BATCH = { program: 'hp', batch: 'dec-rohini', first_day: '2026-12-12', last_day: '2026-12-14', venue: 'Rohini', phone_1: '97160 30423' };
+function programsGrid() {
+  return [[...PROGRAM_HEADERS], programRow({ ...HP_BATCH, created_at: '2026-12-06T10:00:00.000Z' })];
+}
+
+test('no tab field: list still reads the first sheet', () => {
+  const { post } = makeScript({ grid: baseGrid(), programs: programsGrid() });
+  const expected = baseGrid().slice(1).map((r) => Object.fromEntries(H.map((h, i) => [h, r[i]])));
+  assert.deepEqual(post({ action: 'list' }), { ok: true, rows: expected });
+});
+
+test('programs create: adds an hp batch', () => {
+  const { post, sheet, programsSheet } = makeScript({ grid: baseGrid() });
+  const made = post({ tab: 'programs', action: 'create', values: { ...HP_BATCH, ended: '2026-01-01', created_at: 'x', notes: 'ignored' } });
+  assert.deepEqual(made, { ok: true, batch: 'dec-rohini' });
+  const added = programsSheet.grid[1];
+  assert.equal(added[pcol('program')], 'hp');
+  assert.equal(added[pcol('batch')], 'dec-rohini');
+  assert.equal(added[pcol('ended')], '');
+  assert.equal(added[pcol('created_at')], '2026-12-07T06:00:00.000Z');
+  assert.equal(added[pcol('venue')], 'Rohini');
+  assert.equal(added.length, PROGRAM_HEADERS.length);
+  assert.equal(programsSheet.writes.length, 1, 'one write per action');
+  assert.equal(sheet.writes.length, 0, 'the Intuition tab is not touched');
+
+  const listed = post({ tab: 'programs', action: 'list' });
+  assert.equal(listed.ok, true);
+  assert.deepEqual(Object.keys(listed.rows[0]), PROGRAM_HEADERS);
+  assert.equal(listed.rows[0].batch, 'dec-rohini');
+
+  assert.equal(post({ tab: 'programs', action: 'create', values: { ...HP_BATCH, batch: 'other', program: 'ip' } }).ok, false, 'unknown program');
+  assert.equal(post({ tab: 'programs', action: 'create' }).ok, false, 'no values');
+});
+
+test('programs create: same name allowed in another program', () => {
+  const { post, programsSheet } = makeScript({ grid: baseGrid() });
+  assert.equal(post({ tab: 'programs', action: 'create', values: HP_BATCH }).ok, true);
+  assert.equal(post({ tab: 'programs', action: 'create', values: { ...HP_BATCH, program: 'ssp' } }).ok, true);
+  assert.deepEqual(programsSheet.grid.slice(1).map((r) => r[pcol('program')]), ['hp', 'ssp']);
+});
+
+test('programs create: same name refused in the same program while running', () => {
+  const { post } = makeScript({ grid: baseGrid(), programs: programsGrid() });
+  assert.match(post({ tab: 'programs', action: 'create', values: HP_BATCH }).error, /already used/);
+  assert.match(post({ tab: 'programs', action: 'create', values: { ...HP_BATCH, batch: 'share' } }).error, /website/);
+  assert.match(post({ tab: 'programs', action: 'create', values: { ...HP_BATCH, batch: 'Dec Rohini' } }).error, /small letters/);
+  assert.equal(post({ tab: 'programs', action: 'end', program: 'hp', batch: 'dec-rohini' }).ok, true);
+  assert.equal(post({ tab: 'programs', action: 'create', values: HP_BATCH }).ok, true, 'an ended name can be used again');
+});
+
+test('programs create: last day before first day is refused', () => {
+  const { post, programsSheet } = makeScript({ grid: baseGrid() });
+  assert.equal(post({ tab: 'programs', action: 'create', values: { ...HP_BATCH, first_day: '2026-12-15' } }).ok, false);
+  assert.match(post({ tab: 'programs', action: 'create', values: { ...HP_BATCH, first_day: '' } }).error, /first day/i);
+  assert.match(post({ tab: 'programs', action: 'create', values: { ...HP_BATCH, last_day: '14 Dec' } }).error, /last day/i);
+  assert.match(post({ tab: 'programs', action: 'create', values: { ...HP_BATCH, first_day: '2026-12-01', last_day: '2026-12-06' } }).error, /already passed/);
+  assert.equal(programsSheet.writes.length, 0);
+  assert.equal(post({ tab: 'programs', action: 'create', values: { ...HP_BATCH, first_day: '2026-12-07', last_day: '2026-12-07' } }).ok, true, 'one-day batch ending today');
+});
+
+test('programs update: cannot change program or batch', () => {
+  const { post, programsSheet } = makeScript({ grid: baseGrid(), programs: programsGrid() });
+  const result = post({ tab: 'programs', action: 'update', program: 'hp', batch: 'dec-rohini',
+    values: { program: 'ssp', batch: 'renamed', ended: '2026-12-01', created_at: 'x', venue: 'Pitampura', notes: 'y' } });
+  assert.deepEqual(result, { ok: true, written: 1 });
+  const r = programsSheet.grid[1];
+  assert.equal(r[pcol('program')], 'hp');
+  assert.equal(r[pcol('batch')], 'dec-rohini');
+  assert.equal(r[pcol('ended')], '');
+  assert.equal(r[pcol('created_at')], '2026-12-06T10:00:00.000Z');
+  assert.equal(r[pcol('venue')], 'Pitampura');
+
+  assert.equal(post({ tab: 'programs', action: 'update', program: 'hp', batch: 'dec-rohini', values: { first_day: '2026-12-20' } }).ok, false, 'first day after last day');
+  assert.match(post({ tab: 'programs', action: 'update', program: 'hp', batch: 'dec-rohini', values: { last_day: 'soon' } }).error, /last day/i);
+  assert.match(post({ tab: 'programs', action: 'update', program: 'hp', batch: 'dec-rohini', values: { first_day: '2026-12-01', last_day: '2026-12-06' } }).error, /already passed/);
+  assert.match(post({ tab: 'programs', action: 'update', program: 'ssp', batch: 'dec-rohini', values: { venue: 'x' } }).error, /No running batch/);
+  assert.equal(programsSheet.grid[1][pcol('first_day')], '2026-12-12');
+});
+
+test('programs: batch is not running the day after its last day', () => {
+  const lastDay = makeScript({ grid: baseGrid(), programs: programsGrid(), now: Date.parse('2026-12-14T17:00:00Z') }); // 14 Dec, 10:30 PM in India
+  assert.equal(lastDay.post({ tab: 'programs', action: 'update', program: 'hp', batch: 'dec-rohini', values: { venue: 'x' } }).ok, true);
+
+  const nextDay = makeScript({ grid: baseGrid(), programs: programsGrid(), now: Date.parse('2026-12-14T19:00:00Z') }); // 15 Dec, 00:30 in India
+  const result = nextDay.post({ tab: 'programs', action: 'update', program: 'hp', batch: 'dec-rohini', values: { venue: 'x' } });
+  assert.equal(result.ok, false);
+  assert.match(result.error, /has ended/);
+  assert.equal(nextDay.post({ tab: 'programs', action: 'create', values: { ...HP_BATCH, first_day: '2027-01-09', last_day: '2027-01-11' } }).ok, true, 'name is free again');
+});
+
+test('programs end: sets ended to today', () => {
+  const { post, programsSheet } = makeScript({ grid: baseGrid(), programs: programsGrid(), now: Date.parse('2026-12-07T20:00:00Z') }); // 8 Dec in India
+  assert.deepEqual(post({ tab: 'programs', action: 'end', program: 'hp', batch: 'dec-rohini' }), { ok: true });
+  assert.equal(programsSheet.grid[1][pcol('ended')], '2026-12-08');
+  assert.match(post({ tab: 'programs', action: 'end', program: 'hp', batch: 'dec-rohini' }).error, /has ended/);
+  assert.match(post({ tab: 'programs', action: 'end', program: 'hp', batch: 'nope' }).error, /No running batch/);
+  assert.deepEqual(post({ tab: 'programs', action: 'feature', program: 'hp', batch: 'dec-rohini' }), { ok: false, error: 'Unknown action.' });
+});
+
+test('settings update: adds a missing program row, then updates it', () => {
+  const { post, sheet, settingsSheet } = makeScript({ grid: baseGrid(), settings: [[...SETTINGS_HEADERS], ['hp', 'For everyone 18+', '']] });
+  const form = 'https://forms.example/yesplus';
+  assert.deepEqual(post({ tab: 'settings', action: 'update', program: 'yesplus', values: { for_line: 'For 18 to 30', interest_form: form, program: 'hp' } }), { ok: true, written: 2 });
+  assert.deepEqual(settingsSheet.grid.slice(1), [['hp', 'For everyone 18+', ''], ['yesplus', 'For 18 to 30', form]]);
+
+  assert.deepEqual(post({ tab: 'settings', action: 'update', program: 'yesplus', values: { for_line: 'For ages 18 to 30' } }), { ok: true, written: 1 });
+  assert.deepEqual(settingsSheet.grid.slice(1), [['hp', 'For everyone 18+', ''], ['yesplus', 'For ages 18 to 30', form]]);
+
+  assert.deepEqual(post({ tab: 'settings', action: 'list' }).rows.map((r) => r.program), ['hp', 'yesplus']);
+  assert.equal(post({ tab: 'settings', action: 'update', program: 'ip', values: { for_line: 'x' } }).ok, false, 'unknown program');
+  assert.equal(post({ tab: 'settings', action: 'update', program: 'hp' }).ok, false, 'no values');
+  assert.equal(sheet.writes.length, 0, 'the Intuition tab is not touched');
+});
+
+test('unknown tab is refused', () => {
+  const { post } = makeScript({ grid: baseGrid() });
+  assert.deepEqual(post({ tab: 'people', action: 'list' }), { ok: false, error: 'Unknown tab.' });
+  assert.deepEqual(post({ tab: 'programs', action: 'drop' }), { ok: false, error: 'Unknown action.' });
+});
+
+test('missing Programs sheet gives a clear error', () => {
+  const { post } = makeScript({ grid: baseGrid(), programs: null, settings: null });
+  assert.deepEqual(post({ tab: 'programs', action: 'list' }), { ok: false, error: 'The Sheet has no "Programs" tab yet.' });
+  assert.deepEqual(post({ tab: 'settings', action: 'list' }), { ok: false, error: 'The Sheet has no "Settings" tab yet.' });
+  assert.equal(post({ action: 'list' }).ok, true, 'Intuition still works');
+
+  const noColumn = makeScript({ grid: baseGrid(), programs: [PROGRAM_HEADERS.filter((h) => h !== 'last_day')] });
+  assert.deepEqual(noColumn.post({ tab: 'programs', action: 'list' }), { ok: false, error: 'The Sheet is missing the column "last_day".' });
+});
+
+test('wrong passcode with tab: programs still counts toward the lockout', () => {
+  const { post, store, programsSheet } = makeScript({ grid: baseGrid() });
+  const wrong = () => post(JSON.stringify({ passcode: 'nope', tab: 'programs', action: 'create', values: HP_BATCH }));
+  for (let i = 1; i <= 9; i++) assert.deepEqual(wrong(), { ok: false, error: 'Wrong passcode.' });
+  assert.equal(store.get('WRONG_COUNT'), '9');
+  wrong(); // 10th
+  assert.deepEqual(post({ action: 'list' }), { ok: false, error: 'Too many wrong passcodes. Try again in 5 minutes.' });
+  assert.deepEqual(post({ tab: 'programs', action: 'list' }), { ok: false, error: 'Too many wrong passcodes. Try again in 5 minutes.' });
+  assert.equal(programsSheet.writes.length, 0);
+});

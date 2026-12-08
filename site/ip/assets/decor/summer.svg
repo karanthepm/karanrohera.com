@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg">
+  <symbol id="sun" viewBox="0 0 100 100">
+    <g stroke="#FFB300" stroke-width="6" stroke-linecap="round">
+      <path d="M50 4 V16 M50 84 V96 M4 50 H16 M84 50 H96 M17 17 L26 26 M74 74 L83 83 M17 83 L26 74 M74 26 L83 17"/>
+    </g>
+    <circle cx="50" cy="50" r="26" fill="#FFCA28"/>
+    <circle cx="41" cy="46" r="3" fill="#6D4C41"/>
+    <circle cx="59" cy="46" r="3" fill="#6D4C41"/>
+    <path d="M40 58 q10 9 20 0" stroke="#6D4C41" stroke-width="3" fill="none" stroke-linecap="round"/>
+  </symbol>
+
+  <symbol id="kite" viewBox="0 0 100 100">
+    <path d="M50 4 L82 40 L50 70 L18 40z" fill="#EF5350"/>
+    <path d="M50 4 L82 40 L50 40z" fill="#FFCA28"/>
+    <path d="M18 40 L50 70 L50 40z" fill="#42A5F5"/>
+    <path d="M50 70 q-6 10 4 16 q8 6 0 14" stroke="#6D4C41" stroke-width="2" fill="none"/>
+    <path d="M48 80 l-6 -3 0 6z M52 90 l6 -3 0 6z" fill="#EF5350"/>
+  </symbol>
+
+  <symbol id="icecream" viewBox="0 0 100 100">
+    <path d="M32 46 L50 96 L68 46z" fill="#E0A96D"/>
+    <path d="M38 52 L60 62 M42 64 L56 70 M36 48 L64 56" stroke="#C4874A" stroke-width="2"/>
+    <circle cx="40" cy="38" r="15" fill="#F48FB1"/>
+    <circle cx="60" cy="38" r="15" fill="#FFF59D"/>
+    <circle cx="50" cy="24" r="15" fill="#A1887F"/>
+    <circle cx="50" cy="8" r="5" fill="#E53935"/>
+  </symbol>
+
+  <symbol id="ball" viewBox="0 0 100 100">
+    <circle cx="50" cy="50" r="40" fill="#FFFFFF"/>
+    <path d="M50 10 A40 40 0 0 1 90 50 Q70 30 50 10z" fill="#EF5350"/>
+    <path d="M90 50 A40 40 0 0 1 50 90 Q70 70 90 50z" fill="#42A5F5"/>
+    <path d="M50 90 A40 40 0 0 1 10 50 Q30 70 50 90z" fill="#FFCA28"/>
+    <path d="M10 50 A40 40 0 0 1 50 10 Q30 30 10 50z" fill="#66BB6A"/>
+    <circle cx="50" cy="50" r="8" fill="#FFFFFF"/>
+  </symbol>
+
+  <symbol id="sunhat" viewBox="0 0 100 100">
+    <ellipse cx="50" cy="64" rx="46" ry="14" fill="#E6C27A"/>
+    <path d="M26 62 q0 -32 24 -32 q24 0 24 32z" fill="#F0D08C"/>
+    <path d="M27 54 q23 8 46 0 v6 q-23 8 -46 0z" fill="#EF5350"/>
+  </symbol>
+</svg>
