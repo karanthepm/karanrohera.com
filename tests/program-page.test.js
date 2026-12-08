@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { toProgramBatches } from '../shared/js/programs.js';
 import { FALLBACK_PHONES, INTEREST_FORM_URL, PROGRAMS } from '../shared/js/config.js';
 import {
-  programSettings, mapsUrl, buildListModel, buildBatchModel, pageModel,
+  programSettings, mapsUrl, buildListModel, buildBatchModel, pageModel, safeHref,
 } from '../shared/js/program-page.js';
 
 const HEADER = ['program', 'batch', 'ended', 'first_day', 'last_day', 'created_at', 'teachers', 'venue', 'maps_link',
@@ -142,4 +142,17 @@ test('programSettings: Settings row overrides defaults; blank row keeps defaults
   assert.deepEqual(programSettings('hp', s), { forLine: 'Custom', interestForm: 'https://f' });
   assert.deepEqual(programSettings('ssp', s), { forLine: PROGRAMS.ssp.forLine, interestForm: INTEREST_FORM_URL });
   assert.deepEqual(programSettings('hp', null), { forLine: PROGRAMS.hp.forLine, interestForm: INTEREST_FORM_URL });
+});
+
+test('safeHref keeps web links and site paths; a bare host gets https://', () => {
+  assert.equal(safeHref('https://example.com/r'), 'https://example.com/r');
+  assert.equal(safeHref('HTTP://example.com'), 'HTTP://example.com');
+  assert.equal(safeHref('/hp/?batch=dec'), '/hp/?batch=dec');
+  assert.equal(safeHref('tiny.cc/x'), 'https://tiny.cc/x');
+});
+test('safeHref blocks other schemes and protocol-relative links', () => {
+  for (const bad of ['javascript:alert(1)', 'JAVASCRIPT:alert(1)', 'data:text/html,x', 'vbscript:x', 'mailto:a@b.c',
+    '//evil.example', '/\\evil.example', '/\t/evil.example']) {
+    assert.equal(safeHref(bad), '#', bad);
+  }
 });

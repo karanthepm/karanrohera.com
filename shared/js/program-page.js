@@ -4,7 +4,7 @@ import {
 import { datesText, daysText, todayInIndia } from './dates.js';
 import { fetchRows } from './csv.js';
 import {
-  toProgramBatches, toSettings, upcomingFor, resolveProgramBatch,
+  toProgramBatches, toSettings, upcomingFor, resolveProgramBatch, batchParam,
 } from './programs.js';
 
 // ---- Model builders: pure, no DOM ----
@@ -96,11 +96,15 @@ export function pageModel(programKey, batches, settings, name, today) {
 
 // ---- Rendering: DOM built with textContent only (Sheet text is untrusted) ----
 
-// Sheet links: web links only. A bare host (tiny.cc/x) gets https://; other schemes (javascript:, data:) become "#".
-function safeHref(url) {
-  if (/^https?:\/\//i.test(url) || url.startsWith('/')) return url;
-  if (/^[a-z][a-z0-9+.-]*:/i.test(url)) return '#';
-  return `https://${url}`;
+// Sheet links: web links and this site's own /paths only. A bare host (tiny.cc/x) gets https://.
+// Other schemes (javascript:, data:) and protocol-relative links (//host) become "#". Browsers drop tabs
+// and newlines from a link and read "\" as "/", so those are checked as such.
+export function safeHref(url) {
+  const value = url.trim().replace(/[\t\n\r]/g, '');
+  if (/^https?:\/\//i.test(value)) return value;
+  if (value.startsWith('/')) return /^\/[/\\]/.test(value) ? '#' : value;
+  if (/^[a-z][a-z0-9+.-]*:/i.test(value)) return '#';
+  return `https://${value}`;
 }
 
 export function el(tag, className, text) {
@@ -283,6 +287,6 @@ export async function loadProgramData(query) {
 export async function startProgramPage(root, programKey) {
   const query = new URLSearchParams(window.location.search);
   const { batches, settings, today } = await loadProgramData(query);
-  const model = pageModel(programKey, batches, settings, query.get('batch'), today);
+  const model = pageModel(programKey, batches, settings, batchParam(query), today);
   renderProgramPage(model, root);
 }
