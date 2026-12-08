@@ -154,13 +154,13 @@ function renderRipples() {
 
 function renderHero(model) {
   const hero = el('div', 'hero');
-  if (model.program === 'yesplus') {
+  if (model.program === 'youth') {
     hero.append(el('p', 'mark', 'YES!+'));
-    hero.append(el('p', 'fullname', PROGRAMS.yesplus.name));
-    hero.append(el('p', 'sub', PROGRAMS.yesplus.fullName));
+    hero.append(el('p', 'fullname', PROGRAMS.youth.name));
+    hero.append(el('p', 'sub', PROGRAMS.youth.fullName));
     hero.append(el('p', 'who', model.forLine));
   } else {
-    if (model.program === 'ssp') hero.append(renderRipples());
+    if (model.program === 'sahaj') hero.append(renderRipples());
     hero.append(el('p', 'title', PROGRAMS[model.program].name));
     hero.append(el('p', 'who', model.forLine));
   }

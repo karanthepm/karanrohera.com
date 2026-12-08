@@ -1,0 +1,19 @@
+/* YES!+ / HPY: Campus energy. Body class is "youth". */
+.youth { background: #FFFFFF; color: #15323A; }
+.youth .hero { text-align: left; background-image: linear-gradient(180deg, rgba(10,20,30,.15), rgba(10,20,30,.35)), url("/shared/assets/photos/yesplus-curves.jpg"); padding-bottom: 26px; }
+.youth .logo-plate { width: 130px; }
+.youth .shell-logo { left: 18px; transform: none; }
+.youth .shell-logo + main .hero { padding-top: 83px; }
+.youth .mark { font-family: "Baloo 2", sans-serif; font-weight: 800; font-size: 4.6rem; line-height: .9; margin: 14px 0 0; color: #fff; transform: rotate(-4deg); transform-origin: left; display: inline-block; text-shadow: 4px 4px 0 #C8283A; }
+/* page text rendered by JS: full name and "Happiness Program for Youth" */
+.youth .fullname { font-family: "Baloo 2", sans-serif; font-weight: 800; font-size: 1.3rem; line-height: 1.1; margin: 8px 0 0; color: #fff; text-shadow: 0 1px 6px rgba(0,0,0,.55); }
+.youth .sub { font-family: "Baloo 2", sans-serif; font-size: 1.15rem; font-weight: 600; margin: 8px 0 0; color: #fff; text-shadow: 0 1px 6px rgba(0,0,0,.55); }
+.youth .tag { display: inline-block; margin-top: 10px; background: #0E7C7B; color: #fff; border-radius: 8px; padding: 4px 10px; font-size: .85rem; font-weight: 700; transform: rotate(1.5deg); }
+.youth .slot, .youth .prog { background: #FFF4D6; border: 2px solid #15323A; box-shadow: 4px 4px 0 #15323A; border-radius: 14px; }
+.youth .slot .lbl { color: #33525A; }
+.youth .btn { background: #C8283A; color: #fff; border: 2px solid #15323A; }
+.youth .maplink, .youth .details { color: #0B6A69; }
+.youth h4 { font-family: "Baloo 2", sans-serif; font-size: 1.2rem; color: #0B6A69; }
+.youth .prog .row { border-top: 1px dashed #15323A; }
+.youth .contact { border-top: 2px dashed #15323A; }
+.youth .contact a { color: #15323A; }

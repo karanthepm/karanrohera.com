@@ -102,7 +102,7 @@ export function buildCoverModel(intuitionRows, batches, settings, today) {
 
 // ---- Rendering (textContent only) ----
 
-const TILE_CLASS = { intuition: 'ip', hp: 'hp', ssp: 'ssp', yesplus: 'yes' };
+const TILE_CLASS = { intuition: 'ip', hp: 'hp', sahaj: 'sahaj', youth: 'youth' };
 
 function renderTile(tile) {
   const box = el('div', `tile ${TILE_CLASS[tile.key]}`);

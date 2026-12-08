@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   toProgramBatches, toSettings, isUpcoming, upcomingFor, nextFor, resolveProgramBatch, rowToBatch, batchParam,
 } from '../site/shared/js/programs.js';
+import { PROGRAMS } from '../site/shared/js/config.js';
 
 const HEADER = ['program', 'batch', 'ended', 'first_day', 'last_day', 'created_at', 'teachers', 'venue', 'maps_link',
   'slot1_label', 'slot1_time', 'slot1_link', 'slot2_label', 'slot2_time', 'slot2_link', 'phone_1', 'phone_2'];
@@ -37,16 +38,16 @@ test('upcomingFor sorts soonest first and keeps only that program', () => {
   const b = batches(
     row({ batch: 'late', first_day: '2027-01-10', last_day: '2027-01-12' }),
     row({ batch: 'soon' }),
-    row({ batch: 'other', program: 'ssp' }),
+    row({ batch: 'other', program: 'sahaj' }),
   );
   assert.deepEqual(upcomingFor(b, 'hp', '2026-12-01').map((x) => x.batch), ['soon', 'late']);
   assert.equal(nextFor(b, 'hp', '2026-12-01').batch, 'soon');
-  assert.equal(nextFor(b, 'yesplus', '2026-12-01'), null);
+  assert.equal(nextFor(b, 'youth', '2026-12-01'), null);
 });
 test('same name in two programs resolves per program', () => {
-  const b = batches(row({ venue: 'HP venue' }), row({ program: 'ssp', venue: 'SSP venue' }));
+  const b = batches(row({ venue: 'HP venue' }), row({ program: 'sahaj', venue: 'Sahaj venue' }));
   assert.equal(resolveProgramBatch(b, 'hp', 'dec-rohini', '2026-12-25').batch.venue, 'HP venue');
-  assert.equal(resolveProgramBatch(b, 'ssp', 'dec-rohini', '2026-12-25').batch.venue, 'SSP venue');
+  assert.equal(resolveProgramBatch(b, 'sahaj', 'dec-rohini', '2026-12-25').batch.venue, 'Sahaj venue');
 });
 test('resolveProgramBatch: past last day -> ended; unknown name -> unknown', () => {
   const b = batches(row());
@@ -58,12 +59,17 @@ test('slots: incomplete slot dropped', () => {
   assert.equal(b.slots.length, 1);
   assert.deepEqual(b.slots[0], { label: 'Morning', time: '6 AM', link: 'L1' });
 });
+test('a "youth" row is read as the youth program', () => {
+  const b = batches(row({ program: 'youth', batch: 'y1' }));
+  assert.equal(nextFor(b, 'youth', '2026-12-01').batch, 'y1');
+  assert.equal(PROGRAMS[b[0].program].path, '/youth/');
+});
 test('program value " HP " counts as hp', () => {
   assert.equal(batches(row({ program: ' HP ' }))[0].program, 'hp');
 });
 test('toSettings reads for_line and interest_form per program', () => {
-  const s = toSettings([['program', 'for_line', 'interest_form'], ['hp', 'F1', 'I1'], ['ssp', 'F2', '']]);
-  assert.deepEqual(s, { hp: { forLine: 'F1', interestForm: 'I1' }, ssp: { forLine: 'F2', interestForm: '' } });
+  const s = toSettings([['program', 'for_line', 'interest_form'], ['hp', 'F1', 'I1'], ['sahaj', 'F2', '']]);
+  assert.deepEqual(s, { hp: { forLine: 'F1', interestForm: 'I1' }, sahaj: { forLine: 'F2', interestForm: '' } });
 });
 
 test('columns in another order give the same batches', () => {

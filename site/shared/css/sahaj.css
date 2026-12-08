@@ -1,0 +1,15 @@
+/* Sahaj Samadhi: Still lake */
+.sahaj { background: #F7F5FC; color: #232846; }
+.sahaj .hero { color: #F3F0FF; background-image: linear-gradient(180deg, rgba(24,30,64,.55) 0%, rgba(24,30,64,.75) 100%), url("/shared/assets/photos/ssp-lake.jpg"); }
+.sahaj .ripples { display: block; margin: 14px auto 0; }
+.sahaj .title { font-family: "Cormorant Garamond", serif; font-weight: 600; font-size: 2.15rem; line-height: 1.05; margin: 10px 0 4px; }
+.sahaj .meaning { font-family: "Cormorant Garamond", serif; font-size: 1.1rem; margin: 0; color: #E4E0FA; }
+.sahaj .teachers { margin: 8px 0 0; font-size: .9rem; color: #F3F0FF; }
+.sahaj .slot, .sahaj .prog { background: #fff; border: 1px solid #DCD6F0; }
+.sahaj .slot .lbl { color: #4B4F72; }
+.sahaj .btn { background: #3E3C8F; color: #fff; }
+.sahaj .maplink, .sahaj .details { color: #3E3C8F; }
+.sahaj h4 { color: #3E3C8F; font-family: "Cormorant Garamond", serif; font-size: 1.25rem; font-weight: 700; }
+.sahaj .prog .row { border-top: 1px solid #DCD6F0; }
+.sahaj .contact { border-top: 1px solid #DCD6F0; }
+.sahaj .contact a { color: #232846; }

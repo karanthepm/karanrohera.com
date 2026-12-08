@@ -40,15 +40,15 @@ test("hp message matches Karan's text for the 24–27 Dec sample", () => {
   );
 });
 
-const SSP_BATCH = {
-  program: 'ssp', batch: 'may-rohini', firstDay: '2027-05-12', lastDay: '2027-05-14',
+const SAHAJ_BATCH = {
+  program: 'sahaj', batch: 'may-rohini', firstDay: '2027-05-12', lastDay: '2027-05-14',
   teachers: 'Karan Rohera , Jaya Rajani',
   venue: 'D 10, Parvana Vihar Sector 9 Rohini Delhi', mapsLink: '',
   slots: [{ label: '', time: '4 - 6 PM', link: 'aolt.in/1025415' }],
   phones: ['9716030423', '9818734540'],
 };
 
-const sspText = (timeLines, linkLines, contact) => [
+const sahajText = (timeLines, linkLines, contact) => [
   'The Art of Living 🧘🏻‍♀🧘🏻‍♂SAHAJ SAMADHI PROGRAM!',
   'With Karan Rohera , Jaya Rajani🌸',
   '',
@@ -75,8 +75,8 @@ const sspText = (timeLines, linkLines, contact) => [
 ].join('\n');
 
 test('sahaj message matches Karan\'s text for a 12–14 May sample, including "Boosts immunity"', () => {
-  const text = buildMessage('ssp', SSP_BATCH);
-  assert.equal(text, sspText(['Time: 4 - 6 PM'], ['aolt.in/1025415'], '9716030423 , 9818734540'));
+  const text = buildMessage('sahaj', SAHAJ_BATCH);
+  assert.equal(text, sahajText(['Time: 4 - 6 PM'], ['aolt.in/1025415'], '9716030423 , 9818734540'));
   assert.ok(text.includes('Boosts immunity'));
 });
 
@@ -87,17 +87,17 @@ test('two slots give two time lines', () => {
   ];
   const hp = buildMessage('hp', { ...HP_BATCH, slots: two });
   assert.ok(hp.includes('🕐 6-9 AM |Register at: aolt.in/1\n🕐 6-9 PM |Register at: aolt.in/2\n'));
-  const ssp = buildMessage('ssp', { ...SSP_BATCH, slots: two });
-  assert.equal(ssp, sspText(
+  const sahaj = buildMessage('sahaj', { ...SAHAJ_BATCH, slots: two });
+  assert.equal(sahaj, sahajText(
     ['Time: Morning 6-9 AM', 'Time: Evening 6-9 PM'],
     ['Morning: aolt.in/1', 'Evening: aolt.in/2'],
     '9716030423 , 9818734540',
   ));
 });
 
-test('yesplus uses the hp text with the YES!+ / HPY heading', () => {
+test('youth uses the hp text with the YES!+ / HPY heading', () => {
   assert.equal(
-    buildMessage('yesplus', { ...HP_BATCH, program: 'yesplus' }),
+    buildMessage('youth', { ...HP_BATCH, program: 'youth' }),
     hpText('Art of Living Presents Offline YES!+ / HPY (Happiness Program for Youth)', ['🕐 6-9 PM |Register at: aolt.in/1054337'], '9716030423, 9818734540'),
   );
 });
@@ -105,7 +105,7 @@ test('yesplus uses the hp text with the YES!+ / HPY heading', () => {
 test('blank phone_2 leaves no trailing comma', () => {
   const one = { phones: ['9716030423'] };
   assert.ok(buildMessage('hp', { ...HP_BATCH, ...one }).endsWith('Contact:  9716030423'));
-  assert.ok(buildMessage('ssp', { ...SSP_BATCH, ...one }).endsWith('Happy to help: 9716030423'));
+  assert.ok(buildMessage('sahaj', { ...SAHAJ_BATCH, ...one }).endsWith('Happy to help: 9716030423'));
 });
 
 test('no maps link falls back to a Google Maps search link', () => {
@@ -120,5 +120,5 @@ test('whatsappUrl encodes the text', () => {
 test('a batch with no phones uses the fallback numbers', () => {
   const [p1, p2] = FALLBACK_PHONES;
   assert.ok(buildMessage('hp', { ...HP_BATCH, phones: [] }).endsWith(`Contact:  ${p1}, ${p2}`));
-  assert.ok(buildMessage('ssp', { ...SSP_BATCH, phones: [] }).endsWith(`Happy to help: ${p1} , ${p2}`));
+  assert.ok(buildMessage('sahaj', { ...SAHAJ_BATCH, phones: [] }).endsWith(`Happy to help: ${p1} , ${p2}`));
 });

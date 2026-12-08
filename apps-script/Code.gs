@@ -17,7 +17,7 @@
  * tab: 'programs' → the "Programs" tab (Happiness, Sahaj Samadhi, YES!+ / HPY; one row per batch).
  *   Body: { passcode, tab, action, program?, batch?, values? }
  *   list                                → { ok, rows }   (every program, ended batches too)
- *   create { values }                   → adds a batch; values.program = hp | ssp | yesplus,
+ *   create { values }                   → adds a batch; values.program = hp | sahaj | youth,
  *                                         values.first_day and values.last_day = YYYY-MM-DD
  *   update { program, batch, values }   → changes fields of the running batch of that program with that name
  *   end    { program, batch }           → ends that running batch today
@@ -36,12 +36,13 @@ var LOCK_MINUTES = 5;
 var GRACE_DAYS = 15; // a batch stays live this many days after its last day
 var TIME_ZONE = 'Asia/Kolkata';
 var NAME_PATTERN = /^[a-z0-9](?:[a-z0-9-]{0,38}[a-z0-9])?$/;
-var RESERVED_NAMES = ['share', 'update', 'assets', 'css', 'js', 'docs', 'index', 'apps-script', 'tests'];
+var RESERVED_NAMES = ['share', 'update', 'assets', 'css', 'js', 'docs', 'index', 'apps-script', 'tests',
+  'shared', 'site', 'sahaj', 'youth', 'hp', 'ip', 'artofliving'];
 var REQUIRED_HEADERS = ['batch', 'show_on_main', 'ended', 'last_day', 'created_at'];
 // Fields an update may not change: the name is locked, and ending/creating have their own actions.
 var LOCKED_FIELDS = ['batch', 'ended', 'created_at'];
 
-var PROGRAM_KEYS = ['hp', 'ssp', 'yesplus'];
+var PROGRAM_KEYS = ['hp', 'sahaj', 'youth'];
 var PROGRAM_HEADERS = ['program', 'batch', 'ended', 'first_day', 'last_day', 'created_at', 'teachers', 'venue',
   'maps_link', 'slot1_label', 'slot1_time', 'slot1_link', 'slot2_label', 'slot2_time', 'slot2_link', 'phone_1', 'phone_2'];
 var PROGRAM_LOCKED_FIELDS = ['program', 'batch', 'ended', 'created_at'];

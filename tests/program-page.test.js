@@ -22,11 +22,11 @@ function row(o = {}) {
 const batches = (...rows) => toProgramBatches([HEADER, ...rows]);
 const TODAY = '2026-12-10';
 
-test('list: two upcoming hp batches, soonest first, ssp batch not shown', () => {
+test('list: two upcoming hp batches, soonest first, sahaj batch not shown', () => {
   const b = batches(
     row({ batch: 'jan', first_day: '2027-01-15', last_day: '2027-01-17' }),
     row({ batch: 'dec' }),
-    row({ program: 'ssp', batch: 'ssp-1' }),
+    row({ program: 'sahaj', batch: 'sahaj-1' }),
   );
   const m = buildListModel('hp', b, {}, TODAY);
   assert.equal(m.kind, 'list');
@@ -42,18 +42,18 @@ test('list: two slots give two Register buttons with their own links', () => {
   assert.deepEqual(m.cards[0].slots.map((s) => s.link), ['https://reg/1', 'https://reg/2']);
 });
 
-test('list: nothing upcoming → no cards, fallback phones; yesplus interest is primary', () => {
+test('list: nothing upcoming → no cards, fallback phones; youth interest is primary', () => {
   const hp = buildListModel('hp', batches(row({ last_day: '2026-12-01', first_day: '2026-11-28' })), {}, TODAY);
   assert.deepEqual(hp.cards, []);
   assert.deepEqual(hp.phones, FALLBACK_PHONES);
-  const y = buildListModel('yesplus', batches(), {}, TODAY);
+  const y = buildListModel('youth', batches(), {}, TODAY);
   assert.equal(y.interest.primary, true);
   assert.equal(y.interest.url, INTEREST_FORM_URL);
 });
 
-test('list: yesplus with dates → interest present, primary false; hp list has no interest', () => {
-  const b = batches(row({ program: 'yesplus', batch: 'y1' }));
-  const y = buildListModel('yesplus', b, {}, TODAY);
+test('list: youth with dates → interest present, primary false; hp list has no interest', () => {
+  const b = batches(row({ program: 'youth', batch: 'y1' }));
+  const y = buildListModel('youth', b, {}, TODAY);
   assert.equal(y.cards.length, 1);
   assert.equal(y.interest.primary, false);
   assert.equal('interest' in buildListModel('hp', batches(row()), {}, TODAY), false);
@@ -66,7 +66,7 @@ test('list: failed fetch (batches null) → no cards, fallback phones', () => {
 });
 
 test('list: always shows both fallback phones, even when the batch has its own', () => {
-  const m = buildListModel('ssp', batches(row({ program: 'ssp', phone_1: '555', phone_2: '' })), {}, TODAY);
+  const m = buildListModel('sahaj', batches(row({ program: 'sahaj', phone_1: '555', phone_2: '' })), {}, TODAY);
   assert.deepEqual(m.phones, FALLBACK_PHONES);
 });
 
@@ -75,16 +75,16 @@ test('copy: hp empty list says New dates coming soon.', () => {
   assert.equal(m.emptyText, 'New dates coming soon.');
 });
 
-test('copy: yesplus empty list has the primary box and no intro text', () => {
-  const m = buildListModel('yesplus', batches(), {}, TODAY);
+test('copy: youth empty list has the primary box and no intro text', () => {
+  const m = buildListModel('youth', batches(), {}, TODAY);
   assert.equal(m.emptyText, undefined);
   assert.equal(m.interest.text, 'New dates coming soon.');
   assert.equal(m.interest.button, 'Register your interest');
   assert.equal(m.interest.primary, true);
 });
 
-test('copy: yesplus with dates has the secondary box', () => {
-  const m = buildListModel('yesplus', batches(row({ program: 'yesplus' })), {}, TODAY);
+test('copy: youth with dates has the secondary box', () => {
+  const m = buildListModel('youth', batches(row({ program: 'youth' })), {}, TODAY);
   assert.equal(m.interest.title, "Can't make these dates?");
   assert.equal(m.interest.text, "Register your interest and we'll tell you about the next one.");
   assert.equal(m.interest.button, 'Register your interest');
@@ -110,13 +110,13 @@ test('pageModel: name picks the batch page, no name picks the list', () => {
   assert.equal(pageModel('hp', b, {}, null, TODAY).kind, 'list');
 });
 
-test('batch: hp shows the health note; ssp does not', () => {
+test('batch: hp shows the health note; sahaj does not', () => {
   const hp = buildBatchModel('hp', batches(row()), {}, 'dec-rohini', TODAY);
   assert.equal(hp.kind, 'batch');
   assert.equal(hp.healthNote, PROGRAMS.hp.healthNote);
   assert.deepEqual(hp.takeaways, PROGRAMS.hp.takeaways);
-  const ssp = buildBatchModel('ssp', batches(row({ program: 'ssp' })), {}, 'dec-rohini', TODAY);
-  assert.equal(ssp.healthNote, undefined);
+  const sahaj = buildBatchModel('sahaj', batches(row({ program: 'sahaj' })), {}, 'dec-rohini', TODAY);
+  assert.equal(sahaj.healthNote, undefined);
 });
 
 test('batch: the day after the last day → ended, own phones', () => {
@@ -139,9 +139,9 @@ test('mapsUrl uses the pasted link, else a search for the venue', () => {
 });
 
 test('programSettings: Settings row overrides defaults; blank row keeps defaults', () => {
-  const s = { hp: { forLine: 'Custom', interestForm: 'https://f' }, ssp: { forLine: '', interestForm: '' } };
+  const s = { hp: { forLine: 'Custom', interestForm: 'https://f' }, sahaj: { forLine: '', interestForm: '' } };
   assert.deepEqual(programSettings('hp', s), { forLine: 'Custom', interestForm: 'https://f' });
-  assert.deepEqual(programSettings('ssp', s), { forLine: PROGRAMS.ssp.forLine, interestForm: INTEREST_FORM_URL });
+  assert.deepEqual(programSettings('sahaj', s), { forLine: PROGRAMS.sahaj.forLine, interestForm: INTEREST_FORM_URL });
   assert.deepEqual(programSettings('hp', null), { forLine: PROGRAMS.hp.forLine, interestForm: INTEREST_FORM_URL });
 });
 
@@ -160,12 +160,12 @@ test('safeHref blocks other schemes and protocol-relative links', () => {
 
 test('public pages have a meta description; share and update pages do not', () => {
   const html = (path) => readFileSync(new URL(`../site/${path}`, import.meta.url), 'utf8');
-  const names = { hp: PROGRAMS.hp.name, ssp: PROGRAMS.ssp.name, yesplus: PROGRAMS.yesplus.name };
+  const names = { hp: PROGRAMS.hp.name, sahaj: PROGRAMS.sahaj.name, youth: PROGRAMS.youth.name };
   for (const [dir, name] of Object.entries(names)) {
     const match = html(`${dir}/index.html`).match(/<meta name="description" content="([^"]+)">/);
     assert.ok(match && match[1].startsWith(`${name}`) && match[1].includes('Rohini, Delhi'), dir);
     assert.ok(!html(`${dir}/share.html`).includes('name="description"'), `${dir}/share.html`);
   }
-  assert.match(html('aolprograms/index.html'), /<meta name="description" content="Upcoming Art of Living programs in Rohini, Delhi/);
-  assert.ok(!html('aolprograms/update.html').includes('name="description"'));
+  assert.match(html('artofliving/index.html'), /<meta name="description" content="Upcoming Art of Living programs in Rohini, Delhi/);
+  assert.ok(!html('artofliving/update.html').includes('name="description"'));
 });

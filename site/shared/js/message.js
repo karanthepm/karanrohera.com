@@ -63,8 +63,8 @@ function sahajText(batch, phones) {
 
 export function buildMessage(programKey, batch) {
   const phones = batch.phones?.length ? batch.phones : FALLBACK_PHONES;
-  if (programKey === 'ssp') return sahajText(batch, phones);
-  const heading = programKey === 'yesplus'
+  if (programKey === 'sahaj') return sahajText(batch, phones);
+  const heading = programKey === 'youth'
     ? 'Art of Living Presents Offline YES!+ / HPY (Happiness Program for Youth)'
     : 'Art of Living Presents Offline Happiness Program';
   return happinessText(heading, batch, phones);

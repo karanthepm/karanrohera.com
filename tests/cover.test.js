@@ -31,7 +31,7 @@ const tile = (m, key) => m.tiles.find((t) => t.key === key);
 
 test('tile order is fixed', () => {
   const m = buildCoverModel(null, [], {}, TODAY);
-  assert.deepEqual(m.tiles.map((t) => t.key), ['intuition', 'hp', 'ssp', 'yesplus']);
+  assert.deepEqual(m.tiles.map((t) => t.key), ['intuition', 'hp', 'sahaj', 'youth']);
   assert.equal(m.heading, 'Upcoming programs');
   assert.equal(m.place, 'Rohini, Delhi');
   assert.deepEqual(m.tiles.map((t) => t.name), ['Intuition Process', 'Happiness Program', 'Sahaj Samadhi Meditation', 'YES!+ / HPY']);
@@ -97,16 +97,16 @@ test('hp tile shows only the next batch with its slot buttons', () => {
   assert.equal(t.emptyText, undefined);
 });
 
-test('ssp with nothing upcoming → coming soon', () => {
-  const b = batches(prow({ program: 'ssp', last_day: '2026-12-01', first_day: '2026-11-29' }));
-  const t = tile(buildCoverModel(null, b, {}, TODAY), 'ssp');
+test('sahaj with nothing upcoming → coming soon', () => {
+  const b = batches(prow({ program: 'sahaj', last_day: '2026-12-01', first_day: '2026-11-29' }));
+  const t = tile(buildCoverModel(null, b, {}, TODAY), 'sahaj');
   assert.equal(t.emptyText, 'New dates coming soon.');
   assert.equal(t.slots, undefined);
   assert.equal(t.interest, undefined);
 });
 
-test('yesplus empty → interest primary', () => {
-  const t = tile(buildCoverModel(null, [], {}, TODAY), 'yesplus');
+test('youth empty → interest primary', () => {
+  const t = tile(buildCoverModel(null, [], {}, TODAY), 'youth');
   assert.equal(t.interest.primary, true);
   assert.equal(t.interest.text, 'New dates coming soon.');
   assert.equal(t.interest.button, 'Register your interest');
@@ -114,13 +114,13 @@ test('yesplus empty → interest primary', () => {
   assert.equal(t.emptyText, undefined);
 });
 
-test('yesplus with dates → interest box below, not primary', () => {
-  const t = tile(buildCoverModel(null, batches(prow({ program: 'yesplus' })), {}, TODAY), 'yesplus');
+test('youth with dates → interest box below, not primary', () => {
+  const t = tile(buildCoverModel(null, batches(prow({ program: 'youth' })), {}, TODAY), 'youth');
   assert.equal(t.dates, '24th to 27th December 2026');
   assert.equal(t.interest.primary, false);
   assert.equal(t.interest.title, "Can't make these dates?");
   assert.equal(t.interest.text, "Register your interest and we'll tell you about the next one.");
-  assert.deepEqual(t.allLink, { text: 'All YES!+ / HPY programs', href: '/yesplus/' });
+  assert.deepEqual(t.allLink, { text: 'All YES!+ / HPY programs', href: '/youth/' });
 });
 
 test('intuition CSV fails → only that tile is coming soon', () => {

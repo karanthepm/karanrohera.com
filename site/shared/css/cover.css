@@ -1,4 +1,4 @@
-/* Cover page /aolprograms: one tile per program, each in its own look. Body class is "cv". */
+/* Cover page /artofliving: one tile per program, each in its own look. Body class is "cv". */
 .cv { background: linear-gradient(180deg, #FFF6D9 0%, #FFFFFF 30%) no-repeat; color: #23255E; }
 .cv .page { padding: 22px 16px 28px; }
 .cv .logo { display: block; width: 190px; margin: 0 auto; }
@@ -27,15 +27,15 @@
 .tile.hp .btn { background: #23255E; }
 .tile.hp .more { color: #B8480B; }
 
-.tile.ssp .band { color: #F3F0FF; background-image: linear-gradient(180deg, rgba(24,30,64,.6), rgba(24,30,64,.8)), url("/shared/assets/photos/ssp-lake.jpg"); }
-.tile.ssp .name { font-family: "Cormorant Garamond", serif; font-weight: 600; font-size: 1.55rem; }
-.tile.ssp .btn { background: #3E3C8F; }
-.tile.ssp .more { color: #3E3C8F; }
+.tile.sahaj .band { color: #F3F0FF; background-image: linear-gradient(180deg, rgba(24,30,64,.6), rgba(24,30,64,.8)), url("/shared/assets/photos/ssp-lake.jpg"); }
+.tile.sahaj .name { font-family: "Cormorant Garamond", serif; font-weight: 600; font-size: 1.55rem; }
+.tile.sahaj .btn { background: #3E3C8F; }
+.tile.sahaj .more { color: #3E3C8F; }
 
-.tile.yes .band { color: #fff; background-image: linear-gradient(180deg, rgba(10,20,30,.25), rgba(10,20,30,.45)), url("/shared/assets/photos/yesplus-curves.jpg"); }
-.tile.yes .name { font-family: "Baloo 2", sans-serif; font-weight: 800; font-size: 1.9rem; text-shadow: 3px 3px 0 #C8283A; }
-.tile.yes .more { color: #0B6A69; }
-.tile.yes .btn { background: #C8283A; }
+.tile.youth .band { color: #fff; background-image: linear-gradient(180deg, rgba(10,20,30,.25), rgba(10,20,30,.45)), url("/shared/assets/photos/yesplus-curves.jpg"); }
+.tile.youth .name { font-family: "Baloo 2", sans-serif; font-weight: 800; font-size: 1.9rem; text-shadow: 3px 3px 0 #C8283A; }
+.tile.youth .more { color: #0B6A69; }
+.tile.youth .btn { background: #C8283A; }
 
 .cv .contact { margin: 20px 0 0; border-top: 2px solid #F7C948; text-align: center; }
 .cv .contact a { color: #23255E; margin: 0 6px; }

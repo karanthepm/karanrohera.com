@@ -49,10 +49,16 @@ test('name rules as ip (small letters, numbers, dashes)', () => {
   assert.deepEqual(check({}, { name: 'update' }), ['"update" is used by the website itself. Please pick another name.']);
 });
 
+test('"share", "update" and "shared" are refused as link names', () => {
+  for (const name of ['share', 'update', 'shared']) {
+    assert.deepEqual(check({}, { name }), [`"${name}" is used by the website itself. Please pick another name.`]);
+  }
+});
+
 test('same running name in the same program refused, in another program allowed', () => {
   const batches = [row('hp', 'dec-rohini')];
   assert.deepEqual(check({}, { batches }), ['"dec-rohini" is already used by a running batch.']);
-  assert.deepEqual(check({}, { batches, program: 'ssp' }), []);
+  assert.deepEqual(check({}, { batches, program: 'sahaj' }), []);
   const ended = [row('hp', 'dec-rohini', { ended: '2026-12-02' }), row('hp', 'dec-rohini', { last_day: '2026-12-01' })];
   assert.deepEqual(check({}, { batches: ended }), []);
 });
@@ -135,7 +141,7 @@ test('splitBatches: this program only, running first by first day, ended newest 
     row('hp', 'soon'),
     row('hp', 'old-a', { last_day: '2026-11-15', created_at: '2026-11-01T00:00:00Z' }),
     row('hp', 'old-b', { ended: '2026-12-02', created_at: '2026-11-20T00:00:00Z' }),
-    row('ssp', 'other'),
+    row('sahaj', 'other'),
   ];
   const { running, ended } = splitBatches(rows, 'hp', TODAY);
   assert.deepEqual(running.map((r) => r.batch), ['soon', 'late']);
@@ -170,8 +176,8 @@ test('callScript turns failures into plain messages', async () => {
 
 test('request bodies carry passcode, tab and action', () => {
   assert.deepEqual(programsBody('p', 'list'), { passcode: 'p', tab: 'programs', action: 'list' });
-  assert.deepEqual(settingsBody('p', 'update', { program: 'yesplus', values: { for_line: 'x' } }),
-    { passcode: 'p', tab: 'settings', action: 'update', program: 'yesplus', values: { for_line: 'x' } });
+  assert.deepEqual(settingsBody('p', 'update', { program: 'youth', values: { for_line: 'x' } }),
+    { passcode: 'p', tab: 'settings', action: 'update', program: 'youth', values: { for_line: 'x' } });
 });
 
 test('modeFor: sample data never reaches the real script', () => {
@@ -207,14 +213,14 @@ const csvMessage = (key, rowObject) => {
 };
 
 test("update page's message from a script row equals the CSV path's message", () => {
-  for (const key of ['hp', 'ssp', 'yesplus']) {
+  for (const key of ['hp', 'sahaj', 'youth']) {
     const scriptRow = { ...SCRIPT_ROW, program: key };
     const text = messageForRow(key, scriptRow);
     assert.equal(text, csvMessage(key, scriptRow));
     assert.ok(text.includes('6-9 PM'));
   }
   const oneSlotNoPhone2 = { ...SCRIPT_ROW, slot2_label: '', slot2_time: '', slot2_link: '', phone_2: '', maps_link: '' };
-  assert.equal(messageForRow('ssp', oneSlotNoPhone2), csvMessage('ssp', oneSlotNoPhone2));
+  assert.equal(messageForRow('sahaj', oneSlotNoPhone2), csvMessage('sahaj', oneSlotNoPhone2));
 });
 
 test('no message for a row whose dates are broken', () => {

@@ -1,4 +1,4 @@
-/* Shared base: fonts, layout, list cards, slots, buttons, footer. Looks live in hp/ssp/yesplus/cover.css. */
+/* Shared base: fonts, layout, list cards, slots, buttons, footer. Looks live in hp/sahaj/youth/cover.css. */
 @font-face { font-family: "Marcellus"; font-style: normal; font-weight: 400; font-display: swap; src: url("/shared/assets/fonts/marcellus-400.woff2") format("woff2"); }
 @font-face { font-family: "Cormorant Garamond"; font-style: normal; font-weight: 500 700; font-display: swap; src: url("/shared/assets/fonts/cormorant-garamond-variable.woff2") format("woff2"); }
 @font-face { font-family: "Baloo 2"; font-style: normal; font-weight: 500 800; font-display: swap; src: url("/shared/assets/fonts/baloo-2-variable.woff2") format("woff2"); }
@@ -26,7 +26,7 @@ a { text-decoration: none; }
 .slot .time { font-size: 1.25rem; font-weight: 700; margin: 0; }
 .slot .lbl { font-size: .82rem; margin: 0; }
 .btn { display: inline-block; border-radius: 999px; padding: 10px 18px; font-weight: 700; font-size: .95rem; white-space: nowrap; }
-.btn.ghost, .yes .btn.ghost, .tile.yes .btn.ghost { background: #fff; color: #C8283A; border: 2px solid #C8283A; }
+.btn.ghost, .youth .btn.ghost, .tile.youth .btn.ghost { background: #fff; color: #C8283A; border: 2px solid #C8283A; }
 .health { margin: 10px 0 0; font-size: .85rem; }
 .venue { margin: 18px 0 0; font-size: .95rem; }
 .venue strong { display: block; }
@@ -66,7 +66,7 @@ noscript .fallback { padding: 18px; text-align: center; }
 .message-text { white-space: pre-wrap; font: inherit; }
 .actions { display: flex; gap: 10px; flex-wrap: wrap; margin: 16px 0; }
 
-/* Update page /aolprograms/update.html (body class "up") */
+/* Update page /artofliving/update.html (body class "up") */
 .up { background: #FFF6D9; color: #23255E; }
 .up h1 { font-family: "Marcellus", serif; font-weight: 400; font-size: 1.5rem; margin: 10px 0 6px; }
 .up h2 { font-size: 1.1rem; margin: 22px 0 8px; }

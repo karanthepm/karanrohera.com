@@ -41,7 +41,8 @@ const LINK_ERROR = 'must be a web link (https://…) or a short link such as aol
 
 // Must stay in step with nameError_ in apps-script/Code.gs.
 const NAME_PATTERN = /^[a-z0-9](?:[a-z0-9-]{0,38}[a-z0-9])?$/;
-const RESERVED_NAMES = ['share', 'update', 'assets', 'css', 'js', 'docs', 'index', 'apps-script', 'tests'];
+export const RESERVED_NAMES = ['share', 'update', 'assets', 'css', 'js', 'docs', 'index', 'apps-script', 'tests',
+  'shared', 'site', 'sahaj', 'youth', 'hp', 'ip', 'artofliving'];
 
 const trimmed = (values, field) => (values[field] ?? '').trim();
 
@@ -169,6 +170,7 @@ export async function callScript(url, body, fetchFn = fetch) {
 // ---- Remember the passcode on this device ----
 
 // Own key: this page and the /ip wizard share an origin, so a shared key would tie their "forget" together.
+// The name is historical (from the old /aolprograms address); kept so Karan doesn't have to retype his passcode.
 const PASSCODE_KEY = 'aolprograms-update-passcode';
 
 function readRemembered() {

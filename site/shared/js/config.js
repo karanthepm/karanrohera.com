@@ -16,7 +16,7 @@ export const PLACE = 'Rohini, Delhi';
 export const INTEREST_FORM_URL =
   'https://docs.google.com/forms/d/e/1FAIpQLSettZZAp591-hmZ8Rla_x3yvCHdsF0qbs5jCvMNo8FazpaINQ/viewform';
 
-export const PROGRAM_ORDER = ['hp', 'ssp', 'yesplus'];
+export const PROGRAM_ORDER = ['hp', 'sahaj', 'youth'];
 
 export const PROGRAMS = {
   hp: {
@@ -37,9 +37,9 @@ export const PROGRAMS = {
     interest: false,
     allLink: 'All Happiness Programs',
   },
-  ssp: {
-    key: 'ssp',
-    path: '/ssp/',
+  sahaj: {
+    key: 'sahaj',
+    path: '/sahaj/',
     name: 'Sahaj Samadhi Meditation',
     forLine: 'Offline · for adults, 18+',
     coverFor: 'Adults, 18+',
@@ -53,9 +53,9 @@ export const PROGRAMS = {
     interest: false,
     allLink: 'All Sahaj Samadhi programs',
   },
-  yesplus: {
-    key: 'yesplus',
-    path: '/yesplus/',
+  youth: {
+    key: 'youth',
+    path: '/youth/',
     name: 'YES!+ / HPY',
     fullName: 'Happiness Program for Youth',
     forLine: 'College students and youth, 18–30',

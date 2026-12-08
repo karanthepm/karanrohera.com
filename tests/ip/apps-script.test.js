@@ -4,7 +4,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
-import { BATCH_COLUMNS } from '../../site/ip/js/settings.js';
+import { BATCH_COLUMNS, RESERVED_NAMES as IP_RESERVED_NAMES } from '../../site/ip/js/settings.js';
+import { RESERVED_NAMES as UPDATE_RESERVED_NAMES } from '../../site/shared/js/update.js';
 
 const CODE = readFileSync(new URL('../../apps-script/Code.gs', import.meta.url), 'utf8');
 const PASSCODE = 'test-passcode';
@@ -91,7 +92,7 @@ function makeScript({
     const contents = typeof body === 'string' ? body : JSON.stringify({ passcode: PASSCODE, ...body });
     return JSON.parse(sandbox.doPost({ postData: { contents } }).text);
   };
-  return { post, sheet, programsSheet: tabs.Programs, settingsSheet: tabs.Settings, store, clock, doPost: sandbox.doPost };
+  return { post, sheet, programsSheet: tabs.Programs, settingsSheet: tabs.Settings, store, clock, doPost: sandbox.doPost, sandbox };
 }
 
 // A row in BATCH_COLUMNS order from a few named values.
@@ -327,8 +328,24 @@ test('programs create: adds an hp batch', () => {
 test('programs create: same name allowed in another program', () => {
   const { post, programsSheet } = makeScript({ grid: baseGrid() });
   assert.equal(post({ tab: 'programs', action: 'create', values: HP_BATCH }).ok, true);
-  assert.equal(post({ tab: 'programs', action: 'create', values: { ...HP_BATCH, program: 'ssp' } }).ok, true);
-  assert.deepEqual(programsSheet.grid.slice(1).map((r) => r[pcol('program')]), ['hp', 'ssp']);
+  assert.equal(post({ tab: 'programs', action: 'create', values: { ...HP_BATCH, program: 'sahaj' } }).ok, true);
+  assert.deepEqual(programsSheet.grid.slice(1).map((r) => r[pcol('program')]), ['hp', 'sahaj']);
+});
+
+test('programs create refuses program "ssp" and accepts "sahaj"', () => {
+  const { post, programsSheet } = makeScript({ grid: baseGrid() });
+  assert.deepEqual(post({ tab: 'programs', action: 'create', values: { ...HP_BATCH, program: 'ssp' } }),
+    { ok: false, error: 'Please choose a program.' });
+  assert.equal(post({ tab: 'programs', action: 'create', values: { ...HP_BATCH, program: 'sahaj' } }).ok, true);
+  assert.deepEqual(programsSheet.grid.slice(1).map((r) => r[pcol('program')]), ['sahaj']);
+});
+
+test("reserved names match the update page's list", () => {
+  const { sandbox } = makeScript({ grid: baseGrid() });
+  const scriptNames = [...sandbox.RESERVED_NAMES]; // copied out of the sandbox so the arrays compare as plain arrays
+  assert.deepEqual(scriptNames, UPDATE_RESERVED_NAMES);
+  assert.deepEqual(scriptNames, IP_RESERVED_NAMES);
+  for (const name of ['shared', 'site', 'sahaj', 'youth', 'hp', 'ip', 'artofliving']) assert.ok(scriptNames.includes(name), name);
 });
 
 test('programs create: same name refused in the same program while running', () => {
@@ -353,7 +370,7 @@ test('programs create: last day before first day is refused', () => {
 test('programs update: cannot change program or batch', () => {
   const { post, programsSheet } = makeScript({ grid: baseGrid(), programs: programsGrid() });
   const result = post({ tab: 'programs', action: 'update', program: 'hp', batch: 'dec-rohini',
-    values: { program: 'ssp', batch: 'renamed', ended: '2026-12-01', created_at: 'x', venue: 'Pitampura', notes: 'y' } });
+    values: { program: 'sahaj', batch: 'renamed', ended: '2026-12-01', created_at: 'x', venue: 'Pitampura', notes: 'y' } });
   assert.deepEqual(result, { ok: true, written: 1 });
   const r = programsSheet.grid[1];
   assert.equal(r[pcol('program')], 'hp');
@@ -365,7 +382,7 @@ test('programs update: cannot change program or batch', () => {
   assert.equal(post({ tab: 'programs', action: 'update', program: 'hp', batch: 'dec-rohini', values: { first_day: '2026-12-20' } }).ok, false, 'first day after last day');
   assert.match(post({ tab: 'programs', action: 'update', program: 'hp', batch: 'dec-rohini', values: { last_day: 'soon' } }).error, /last day/i);
   assert.match(post({ tab: 'programs', action: 'update', program: 'hp', batch: 'dec-rohini', values: { first_day: '2026-12-01', last_day: '2026-12-06' } }).error, /already passed/);
-  assert.match(post({ tab: 'programs', action: 'update', program: 'ssp', batch: 'dec-rohini', values: { venue: 'x' } }).error, /No running batch/);
+  assert.match(post({ tab: 'programs', action: 'update', program: 'sahaj', batch: 'dec-rohini', values: { venue: 'x' } }).error, /No running batch/);
   assert.equal(programsSheet.grid[1][pcol('first_day')], '2026-12-12');
 });
 
@@ -391,14 +408,14 @@ test('programs end: sets ended to today', () => {
 
 test('settings update: adds a missing program row, then updates it', () => {
   const { post, sheet, settingsSheet } = makeScript({ grid: baseGrid(), settings: [[...SETTINGS_HEADERS], ['hp', 'For everyone 18+', '']] });
-  const form = 'https://forms.example/yesplus';
-  assert.deepEqual(post({ tab: 'settings', action: 'update', program: 'yesplus', values: { for_line: 'For 18 to 30', interest_form: form, program: 'hp' } }), { ok: true, written: 2 });
-  assert.deepEqual(settingsSheet.grid.slice(1), [['hp', 'For everyone 18+', ''], ['yesplus', 'For 18 to 30', form]]);
+  const form = 'https://forms.example/youth';
+  assert.deepEqual(post({ tab: 'settings', action: 'update', program: 'youth', values: { for_line: 'For 18 to 30', interest_form: form, program: 'hp' } }), { ok: true, written: 2 });
+  assert.deepEqual(settingsSheet.grid.slice(1), [['hp', 'For everyone 18+', ''], ['youth', 'For 18 to 30', form]]);
 
-  assert.deepEqual(post({ tab: 'settings', action: 'update', program: 'yesplus', values: { for_line: 'For ages 18 to 30' } }), { ok: true, written: 1 });
-  assert.deepEqual(settingsSheet.grid.slice(1), [['hp', 'For everyone 18+', ''], ['yesplus', 'For ages 18 to 30', form]]);
+  assert.deepEqual(post({ tab: 'settings', action: 'update', program: 'youth', values: { for_line: 'For ages 18 to 30' } }), { ok: true, written: 1 });
+  assert.deepEqual(settingsSheet.grid.slice(1), [['hp', 'For everyone 18+', ''], ['youth', 'For ages 18 to 30', form]]);
 
-  assert.deepEqual(post({ tab: 'settings', action: 'list' }).rows.map((r) => r.program), ['hp', 'yesplus']);
+  assert.deepEqual(post({ tab: 'settings', action: 'list' }).rows.map((r) => r.program), ['hp', 'youth']);
   assert.equal(post({ tab: 'settings', action: 'update', program: 'ip', values: { for_line: 'x' } }).ok, false, 'unknown program');
   assert.equal(post({ tab: 'settings', action: 'update', program: 'hp' }).ok, false, 'no values');
   assert.equal(sheet.writes.length, 0, 'the Intuition tab is not touched');
