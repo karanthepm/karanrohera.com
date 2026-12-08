@@ -41,12 +41,20 @@ test('new batch needs a name', () => {
 
 test('name rules as ip (small letters, numbers, dashes)', () => {
   const rule = 'Use only small letters, numbers and dashes (no dash at the start or end), up to 40 characters.';
-  assert.deepEqual(check({}, { name: 'Dec Rohini' }), [rule]);
+  assert.deepEqual(check({}, { name: 'dec_rohini' }), [rule]);
   assert.deepEqual(check({}, { name: '-dec' }), [rule]);
   assert.deepEqual(check({}, { name: 'dec-' }), [rule]);
   assert.deepEqual(check({}, { name: 'a'.repeat(41) }), [rule]);
   assert.deepEqual(check({}, { name: 'a'.repeat(40) }), []);
   assert.deepEqual(check({}, { name: 'update' }), ['"update" is used by the website itself. Please pick another name.']);
+});
+
+test('the name is checked as the link shows it: trimmed, small letters, spaces to dashes (as the ip wizard)', () => {
+  assert.deepEqual(check({}, { name: 'Dec Rohini' }), []);
+  assert.deepEqual(check({}, { name: '  DEC  ' }), []);
+  assert.deepEqual(check({}, { name: 'Update' }), ['"update" is used by the website itself. Please pick another name.']);
+  assert.deepEqual(check({}, { name: 'Dec Rohini', batches: [row('hp', 'dec-rohini')] }),
+    ['"dec-rohini" is already used by a running batch.']);
 });
 
 test('"share", "update" and "shared" are refused as link names', () => {

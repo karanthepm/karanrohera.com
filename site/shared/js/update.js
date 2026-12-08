@@ -72,10 +72,11 @@ function dateErrors(values, { isNew, loaded, today }) {
 }
 
 // batches = the script's list rows (every program). loaded = the batch's values before an edit.
+// name is checked normalised (as the link preview shows it); Save sends the same normalised name.
 export function batchErrors(values, { isNew, name = '', program, batches = [], today, loaded = null }) {
   const errors = [];
   if (isNew) {
-    const problem = nameError(name.trim(), program, batches, today);
+    const problem = nameError(normaliseBatch(name), program, batches, today);
     if (problem) errors.push(problem);
   }
   errors.push(...dateErrors(values, { isNew, loaded, today }));
@@ -95,7 +96,7 @@ export function batchErrors(values, { isNew, name = '', program, batches = [], t
 }
 
 // The batch's public link as Karan types its name, shown under the name field. '' while blank.
-// Normalised as the pages read it (as the ip wizard's preview); Save still checks the name itself.
+// Normalised as the pages read it (as the ip wizard's preview); Save saves this normalised name.
 // Like SITE_BASE in site/ip/js/settings.js; Cloudflare serves the program page at /<program>/<name>.
 export function batchLink(programKey, name) {
   const typed = normaliseBatch(name);
@@ -442,14 +443,17 @@ export async function startUpdate(root) {
     form.addEventListener('submit', async (event) => {
       event.preventDefault();
       const values = Object.fromEntries(BATCH_FIELDS.map((f) => [f, inputs[f].value.trim()]));
+      // Save the name as the preview shows it, and show that in the field (as the ip wizard).
+      const name = normaliseBatch(nameInput.value);
+      if (isNew) nameInput.value = name;
       const errors = batchErrors(values, {
-        isNew, name: nameInput.value, program: key, batches: state.rows, today, loaded: batch,
+        isNew, name, program: key, batches: state.rows, today, loaded: batch,
       });
       showErrors(errors);
       if (errors.length > 0) return;
       let body;
       if (isNew) {
-        body = { action: 'create', values: { program: key, batch: nameInput.value.trim(), ...values } };
+        body = { action: 'create', values: { program: key, batch: name, ...values } };
       } else {
         const changes = changedValues(batch, values);
         if (Object.keys(changes).length === 0) {
