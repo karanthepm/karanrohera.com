@@ -6,20 +6,23 @@
  * The passcode lives in Project Settings → Script properties → PASSCODE.
  * Every request is checked against the passcode (and the lockout) first, whatever its tab.
  *
- * No `tab` → the Intuition tab (the first sheet). Request body (JSON): { passcode, action, batch?, values? }
+ * No `tab` → the Intuition tab (the first sheet). Request body (JSON): { passcode, action, batch?, newName?, values? }
  *   list                      → { ok, rows: [{ header: value, … }] }   (every batch, ended ones too)
  *   create  { values }        → adds a batch (values.batch = link name, values.last_day = YYYY-MM-DD)
- *   update  { batch, values } → changes fields of the running batch with that name
+ *   update  { batch, newName?, values } → changes fields of the running batch with that name;
+ *                             a newName (not blank, not the same as batch) also renames it, in the same
+ *                             write. The reply then adds batch: newName. values may be {} for a name-only change.
  *   end     { batch }         → ends the running batch today and takes it off the main link
  *   reopen  { batch }         → un-ends a batch whose last day has not passed, if the name is free
  *   feature { batch }         → puts that running batch on the main link (and no other)
  *
  * tab: 'programs' → the "Programs" tab (Happiness, Sahaj Samadhi, YES!+ / HPY; one row per batch).
- *   Body: { passcode, tab, action, program?, batch?, values? }
+ *   Body: { passcode, tab, action, program?, batch?, newName?, values? }
  *   list                                → { ok, rows }   (every program, ended batches too)
  *   create { values }                   → adds a batch; values.program = hp | sahaj | youth,
  *                                         values.first_day and values.last_day = YYYY-MM-DD
- *   update { program, batch, values }   → changes fields of the running batch of that program with that name
+ *   update { program, batch, newName?, values } → changes fields of the running batch of that program with
+ *                                         that name; newName renames it, as on the Intuition tab
  *   end    { program, batch }           → ends that running batch today
  *   A batch here runs until its last day ends (no 15-day grace), and a link name only has to be
  *   free among the running batches of the same program.
@@ -37,9 +40,9 @@ var GRACE_DAYS = 15; // a batch stays live this many days after its last day
 var TIME_ZONE = 'Asia/Kolkata';
 var NAME_PATTERN = /^[a-z0-9](?:[a-z0-9-]{0,38}[a-z0-9])?$/;
 var RESERVED_NAMES = ['share', 'update', 'assets', 'css', 'js', 'docs', 'index', 'apps-script', 'tests',
-  'shared', 'site', 'sahaj', 'youth', 'hp', 'ip', 'artofliving'];
+  'shared', 'site', 'sahaj', 'youth', 'hp', 'ip', 'artofliving', 'aol'];
 var REQUIRED_HEADERS = ['batch', 'show_on_main', 'ended', 'last_day', 'created_at'];
-// Fields an update may not change: the name is locked, and ending/creating have their own actions.
+// Fields an update may not change: the name is locked (only newName renames), and ending/creating have their own actions.
 var LOCKED_FIELDS = ['batch', 'ended', 'created_at'];
 
 var PROGRAM_KEYS = ['hp', 'sahaj', 'youth'];
@@ -143,10 +146,16 @@ var ACTIONS = {
     if (!values || typeof values !== 'object') return fail_('Bad request.');
     var row = runningRow_(table, data.batch);
     if (!row) return fail_(missingRunning_(table, data.batch));
+    var newName = renameTo_(data);
+    if (newName) {
+      var nameProblem = nameError_(newName, function (n) { return runningRow_(table, n); });
+      if (nameProblem) return fail_(nameProblem);
+    }
     if (has_(values, 'last_day') && !isIsoDate_(String(values.last_day).trim())) {
       return fail_('Please choose the last day of the program.');
     }
 
+    // Every check has passed: only now does any cell change.
     var written = 0;
     table.headers.forEach(function (header, i) {
       if (!has_(values, header) || LOCKED_FIELDS.indexOf(header) !== -1) return;
@@ -158,7 +167,7 @@ var ACTIONS = {
       }
       written++;
     });
-    return { ok: true, changed: true, written: written };
+    return renamed_(table, row, newName, { ok: true, changed: true, written: written });
   },
 
   end: function (table, data) {
@@ -221,6 +230,11 @@ var PROGRAM_ACTIONS = {
     if (!values || typeof values !== 'object') return fail_('Bad request.');
     var row = programRunningRow_(table, data.program, data.batch);
     if (!row) return fail_(missingProgramRunning_(table, data.program, data.batch));
+    var newName = renameTo_(data);
+    if (newName) {
+      var nameProblem = nameError_(newName, function (n) { return programRunningRow_(table, data.program, n); });
+      if (nameProblem) return fail_(nameProblem);
+    }
     if (has_(values, 'first_day') || has_(values, 'last_day')) {
       var datesProblem = programDatesError_(
         has_(values, 'first_day') ? String(values.first_day).trim() : get_(table, row, 'first_day'),
@@ -228,7 +242,9 @@ var PROGRAM_ACTIONS = {
         table.today);
       if (datesProblem) return fail_(datesProblem);
     }
-    return { ok: true, changed: true, written: writeValues_(table, row, values, PROGRAM_LOCKED_FIELDS) };
+    // Every check has passed: only now does any cell change.
+    var written = writeValues_(table, row, values, PROGRAM_LOCKED_FIELDS);
+    return renamed_(table, row, newName, { ok: true, changed: true, written: written });
   },
 
   end: function (table, data) {
@@ -368,6 +384,21 @@ function nameError_(name, isTaken) {
   if (RESERVED_NAMES.indexOf(name) !== -1) return '"' + name + '" is used by the website itself. Please pick another name.';
   if (isTaken(name)) return '"' + name + '" is already used by a running batch.';
   return null;
+}
+
+// The new link name an update asks for, or '' when it does not rename (no newName, blank, or the same name).
+function renameTo_(data) {
+  var newName = String(data.newName || '').trim();
+  return newName !== '' && newName !== String(data.batch || '') ? newName : '';
+}
+
+// Applies an update's rename (if any) to the row and adds the new name to the reply.
+// Call only after every check has passed.
+function renamed_(table, row, newName, result) {
+  if (!newName) return result;
+  set_(table, row, 'batch', newName);
+  result.batch = newName;
+  return result;
 }
 
 // ---- Programs tab rules ----

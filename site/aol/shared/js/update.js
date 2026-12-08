@@ -42,7 +42,7 @@ const LINK_ERROR = 'must be a web link (https://…) or a short link such as aol
 // Must stay in step with nameError_ in apps-script/Code.gs.
 const NAME_PATTERN = /^[a-z0-9](?:[a-z0-9-]{0,38}[a-z0-9])?$/;
 export const RESERVED_NAMES = ['share', 'update', 'assets', 'css', 'js', 'docs', 'index', 'apps-script', 'tests',
-  'shared', 'site', 'sahaj', 'youth', 'hp', 'ip', 'artofliving'];
+  'shared', 'site', 'sahaj', 'youth', 'hp', 'ip', 'artofliving', 'aol'];
 
 const trimmed = (values, field) => (values[field] ?? '').trim();
 

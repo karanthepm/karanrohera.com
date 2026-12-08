@@ -47,4 +47,4 @@ export const BATCH_COLUMNS = [
 
 // Link names that would clash with the site's own pages and folders.
 export const RESERVED_NAMES = ['share', 'update', 'assets', 'css', 'js', 'docs', 'index', 'apps-script', 'tests',
-  'shared', 'site', 'sahaj', 'youth', 'hp', 'ip', 'artofliving'];
+  'shared', 'site', 'sahaj', 'youth', 'hp', 'ip', 'artofliving', 'aol'];

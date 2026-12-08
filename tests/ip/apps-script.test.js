@@ -346,7 +346,9 @@ test("reserved names match the update page's list", () => {
   const scriptNames = [...sandbox.RESERVED_NAMES]; // copied out of the sandbox so the arrays compare as plain arrays
   assert.deepEqual(scriptNames, UPDATE_RESERVED_NAMES);
   assert.deepEqual(scriptNames, IP_RESERVED_NAMES);
-  for (const name of ['shared', 'site', 'sahaj', 'youth', 'hp', 'ip', 'artofliving']) assert.ok(scriptNames.includes(name), name);
+  for (const name of ['shared', 'site', 'sahaj', 'youth', 'hp', 'ip', 'artofliving', 'aol']) assert.ok(scriptNames.includes(name), name);
+  assert.ok(UPDATE_RESERVED_NAMES.includes('aol'), 'update page reserves aol');
+  assert.ok(IP_RESERVED_NAMES.includes('aol'), 'Intuition settings reserve aol');
 });
 
 test("the script's PROGRAM_KEYS match the site's PROGRAM_ORDER", () => {
@@ -452,4 +454,114 @@ test('wrong passcode with tab: programs still counts toward the lockout', () => 
   assert.deepEqual(post({ action: 'list' }), { ok: false, error: 'Too many wrong passcodes. Try again in 5 minutes.' });
   assert.deepEqual(post({ tab: 'programs', action: 'list' }), { ok: false, error: 'Too many wrong passcodes. Try again in 5 minutes.' });
   assert.equal(programsSheet.writes.length, 0);
+});
+
+// ---- Version 5: update can rename (newName), in the same request as the other fields ----
+
+const snapshot = (sheet) => JSON.parse(JSON.stringify(sheet.grid));
+
+test('update (Intuition) with newName renames and saves fields together', () => {
+  const { post, sheet } = makeScript({ grid: baseGrid() });
+  const before = snapshot(sheet);
+  const result = post({ action: 'update', batch: 'winter-rohini-2', newName: ' test-renamed ', values: { area: 'Rohini', last_day: '2027-01-11' } });
+  assert.deepEqual(result, { ok: true, written: 2, batch: 'test-renamed' });
+  const r = sheet.grid[2];
+  assert.equal(r[col('batch')], 'test-renamed');
+  assert.equal(r[col('area')], 'Rohini');
+  assert.equal(r[col('last_day')], '2027-01-11');
+  assert.equal(r[col('created_at')], '2026-12-06T10:00:00.000Z');
+  assert.deepEqual(sheet.grid[1], before[1], 'other rows unchanged');
+  assert.deepEqual(sheet.grid[3], before[3], 'other rows unchanged');
+  assert.equal(sheet.writes.length, 1, 'one write for rename and fields');
+
+  // values may be {} for a name-only change
+  assert.deepEqual(post({ action: 'update', batch: 'test-renamed', newName: 'name-only', values: {} }), { ok: true, written: 0, batch: 'name-only' });
+  assert.equal(sheet.grid[2][col('batch')], 'name-only');
+  assert.equal(sheet.grid[2][col('area')], 'Rohini');
+});
+
+test('update (Intuition) with newName refuses, writing nothing', () => {
+  const cases = [
+    [{ newName: 'winter-rohini', values: { area: 'x' } }, '"winter-rohini" is already used by a running batch.'],
+    [{ newName: 'aol', values: { area: 'x' } }, '"aol" is used by the website itself. Please pick another name.'],
+    [{ newName: 'Bad Name', values: { area: 'x' } }, 'Use only small letters, numbers and dashes (no dash at the start or end), up to 40 characters.'],
+    [{ newName: 'fine-name', values: { area: 'x', last_day: 'soon' } }, 'Please choose the last day of the program.'],
+  ];
+  for (const [body, error] of cases) {
+    const { post, sheet } = makeScript({ grid: baseGrid() });
+    const before = snapshot(sheet);
+    assert.deepEqual(post({ action: 'update', batch: 'winter-rohini-2', ...body }), { ok: false, error }, body.newName);
+    assert.deepEqual(sheet.grid, before, `${body.newName}: Sheet unchanged`);
+    assert.equal(sheet.writes.length, 0, `${body.newName}: nothing written`);
+  }
+
+  // an ended batch cannot be renamed either
+  const { post, sheet } = makeScript({ grid: baseGrid() });
+  assert.match(post({ action: 'update', batch: 'summer-old', newName: 'summer-new', values: {} }).error, /has ended/);
+  assert.equal(sheet.writes.length, 0);
+});
+
+test('update with newName equal to batch behaves as a plain update', () => {
+  const { post, sheet } = makeScript({ grid: baseGrid() });
+  assert.deepEqual(post({ action: 'update', batch: 'winter-rohini-2', newName: 'winter-rohini-2', values: { area: 'Rohini' } }), { ok: true, written: 1 });
+  assert.deepEqual(post({ action: 'update', batch: 'winter-rohini-2', newName: '  ', values: { area: 'Rohini 2' } }), { ok: true, written: 1 });
+  assert.equal(sheet.grid[2][col('batch')], 'winter-rohini-2');
+  assert.equal(sheet.grid[2][col('area')], 'Rohini 2');
+
+  const programs = makeScript({ grid: baseGrid(), programs: programsGrid() });
+  assert.deepEqual(programs.post({ tab: 'programs', action: 'update', program: 'hp', batch: 'dec-rohini', newName: 'dec-rohini', values: { venue: 'x' } }),
+    { ok: true, written: 1 });
+  assert.equal(programs.programsSheet.grid[1][pcol('batch')], 'dec-rohini');
+});
+
+test('update (Programs) with newName', () => {
+  const grid = [...programsGrid(),
+    programRow({ ...HP_BATCH, batch: 'dec-pitampura', created_at: '2026-12-06T11:00:00.000Z' }),
+    programRow({ ...HP_BATCH, program: 'sahaj', batch: 'jan-rohini', created_at: '2026-12-06T12:00:00.000Z' }),
+    programRow({ ...HP_BATCH, batch: 'nov-old', ended: '2026-11-30', created_at: '2026-11-01T00:00:00.000Z' }),
+  ];
+
+  // renames within its program, together with the fields
+  const ok = makeScript({ grid: baseGrid(), programs: grid.map((r) => [...r]) });
+  const before = snapshot(ok.programsSheet);
+  assert.deepEqual(ok.post({ tab: 'programs', action: 'update', program: 'hp', batch: 'dec-rohini', newName: 'dec-rohini-new', values: { venue: 'Pitampura' } }),
+    { ok: true, written: 1, batch: 'dec-rohini-new' });
+  assert.equal(ok.programsSheet.grid[1][pcol('batch')], 'dec-rohini-new');
+  assert.equal(ok.programsSheet.grid[1][pcol('venue')], 'Pitampura');
+  assert.equal(ok.programsSheet.grid[1][pcol('program')], 'hp');
+  assert.deepEqual(ok.programsSheet.grid.slice(2), before.slice(2), 'other rows unchanged');
+  assert.equal(ok.sheet.writes.length, 0, 'the Intuition tab is not touched');
+
+  // the same name in another program is allowed
+  assert.deepEqual(ok.post({ tab: 'programs', action: 'update', program: 'hp', batch: 'dec-rohini-new', newName: 'jan-rohini', values: {} }),
+    { ok: true, written: 0, batch: 'jan-rohini' });
+  assert.deepEqual(ok.programsSheet.grid.slice(1).map((r) => [r[pcol('program')], r[pcol('batch')]]),
+    [['hp', 'jan-rohini'], ['hp', 'dec-pitampura'], ['sahaj', 'jan-rohini'], ['hp', 'nov-old']]);
+
+  // refusals write nothing
+  const refusals = [
+    [{ batch: 'nov-old', newName: 'nov-new', values: {} }, /has ended/],
+    [{ batch: 'dec-rohini', newName: 'dec-pitampura', values: { venue: 'x' } }, /^"dec-pitampura" is already used by a running batch\.$/],
+    [{ batch: 'dec-rohini', newName: 'aol', values: {} }, /used by the website itself/],
+    [{ batch: 'dec-rohini', newName: 'fine-name', values: { first_day: '2026-12-20' } }, /before the first day/],
+    [{ batch: 'dec-rohini', newName: 'fine-name', values: { last_day: 'soon' } }, /last day/i],
+  ];
+  for (const [body, error] of refusals) {
+    const { post, programsSheet } = makeScript({ grid: baseGrid(), programs: grid.map((r) => [...r]) });
+    const start = snapshot(programsSheet);
+    const result = post({ tab: 'programs', action: 'update', program: 'hp', ...body });
+    assert.equal(result.ok, false, body.newName);
+    assert.match(result.error, error);
+    assert.deepEqual(programsSheet.grid, start, `${body.newName}: Sheet unchanged`);
+    assert.equal(programsSheet.writes.length, 0, `${body.newName}: nothing written`);
+  }
+});
+
+test('update without newName: replies are unchanged', () => {
+  const { post } = makeScript({ grid: baseGrid(), programs: programsGrid() });
+  assert.deepEqual(post({ action: 'update', batch: 'winter-rohini', values: { area: 'x' } }), { ok: true, written: 1 });
+  assert.deepEqual(post({ action: 'update', batch: 'winter-rohini', values: {} }), { ok: true, written: 0 });
+  assert.deepEqual(post({ tab: 'programs', action: 'update', program: 'hp', batch: 'dec-rohini', values: { venue: 'x' } }), { ok: true, written: 1 });
+  assert.deepEqual(post({ tab: 'programs', action: 'update', program: 'hp', batch: 'dec-rohini', values: {} }), { ok: true, written: 0 });
+  assert.deepEqual(post({ action: 'update', batch: 'winter-rohini' }), { ok: false, error: 'Bad request.' });
 });
