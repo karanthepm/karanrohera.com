@@ -8,7 +8,7 @@ Karan's Art of Living program pages, served at karanrohera.com.
   - `/aol` (the cover) and `/aol/update` (the update page for the adult programs)
   - `/aol/ip` (Intuition Process), with `/aol/ip/update` and `/aol/ip/share`
   - `/aol/hp` (Happiness), `/aol/sahaj` (Sahaj Samadhi) and `/aol/youth` (YES!+ / HPY), each with its `share` page
-  - The root `/` has no page (404). The old addresses (`/artofliving`, `/ip`, `/hp`, `/sahaj`, `/youth`) are gone, with no redirects.
+  - The root `/` has no page (404). The old addresses (`/artofliving`, `/ip`, `/hp`, `/sahaj`, `/youth`, `/shared`) are gone, with no redirects.
 - `site/_redirects` holds the clean-link rules (Cloudflare Pages).
 - `site/_headers` keeps the karanrohera.pages.dev copy out of search engines (Cloudflare Pages).
 - `site/aol/shared/js/config.js` holds the Sheet CSV and save script addresses.
