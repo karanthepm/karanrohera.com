@@ -34,7 +34,7 @@ Tests that guard this:
 
 - `tests/links.test.js` fails if `_redirects` lacks the share or batch lines for a program in `PROGRAM_ORDER`, or if a top-level file has no explicit lines above `:name`.
 - `tests/ip/apps-script.test.js` ("reserved names match the update page's list") fails if the three `RESERVED_NAMES` lists differ.
-- Nothing checks that `PROGRAM_KEYS` in Code.gs matches `PROGRAM_ORDER`. Check it by hand.
+- `tests/ip/apps-script.test.js` ("the script's PROGRAM_KEYS match the site's PROGRAM_ORDER") fails if `PROGRAM_KEYS` in Code.gs differs from `PROGRAM_ORDER`.
 
 ## How deploys work
 

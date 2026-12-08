@@ -6,6 +6,7 @@ import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import { BATCH_COLUMNS, RESERVED_NAMES as IP_RESERVED_NAMES } from '../../site/ip/js/settings.js';
 import { RESERVED_NAMES as UPDATE_RESERVED_NAMES } from '../../site/shared/js/update.js';
+import { PROGRAM_ORDER } from '../../site/shared/js/config.js';
 
 const CODE = readFileSync(new URL('../../apps-script/Code.gs', import.meta.url), 'utf8');
 const PASSCODE = 'test-passcode';
@@ -346,6 +347,11 @@ test("reserved names match the update page's list", () => {
   assert.deepEqual(scriptNames, UPDATE_RESERVED_NAMES);
   assert.deepEqual(scriptNames, IP_RESERVED_NAMES);
   for (const name of ['shared', 'site', 'sahaj', 'youth', 'hp', 'ip', 'artofliving']) assert.ok(scriptNames.includes(name), name);
+});
+
+test("the script's PROGRAM_KEYS match the site's PROGRAM_ORDER", () => {
+  const { sandbox } = makeScript({ grid: baseGrid() });
+  assert.deepEqual([...sandbox.PROGRAM_KEYS], PROGRAM_ORDER);
 });
 
 test('programs create: same name refused in the same program while running', () => {
