@@ -104,6 +104,26 @@ export function changedValues(loaded, current) {
   return changed;
 }
 
+// The save script's update body for an edit of the running batch oldName (null when nothing changed).
+// newName is sent normalised, as the link preview shows it, and only when that differs from oldName.
+// values come from changedValues, which never includes batch: the name changes only through newName.
+// Twin of editRequest in site/aol/shared/js/update.js (kept apart on purpose).
+export function ipEditRequest(loaded, oldName, newName, values) {
+  const changes = changedValues(loaded, values);
+  const name = normaliseName(newName ?? '');
+  const renamed = name !== oldName;
+  if (!renamed && Object.keys(changes).length === 0) return null;
+  const body = { action: 'update', batch: oldName, values: changes };
+  if (renamed) body.newName = name;
+  return body;
+}
+
+// Shown on the page (never a browser dialog) before a rename is saved.
+export function renameWarningIp(oldName) {
+  return `The old link ${SITE_BASE}/${oldName} will stop working. `
+    + "Anyone you've already sent it to will see 'couldn't find'. Rename anyway?";
+}
+
 // ---- Batches in the wizard ----
 
 // The save script's list (one object per row) → batches, using the same rules as the pages.
@@ -269,6 +289,13 @@ function writeRecentSave(batchName, values, { full = false } = {}) {
   } catch {
     /* storage unavailable: share page falls back to the Sheet */
   }
+}
+
+// After a rename, Google's published copy still has the old name for a few minutes. The old name's
+// save is dropped, and the batch's whole row is saved under the new name, so the share page finds it.
+export function rememberRename(oldName, newName, values) {
+  forgetRecentSave(oldName);
+  writeRecentSave(newName, values, { full: true });
 }
 
 // ---------- Browser UI for /aol/ip/update ----------
@@ -552,14 +579,14 @@ export async function startWizard(root) {
   }
 
   function startEdit(batch) {
-    const values = valuesOf(batch);
+    const values = { ...valuesOf(batch), batch: batch.batch };
     state.flow = {
       isNew: false,
       values,
       loaded: { ...values },
       name: batch.batch,
       steps: stepsFor({ isNew: false }),
-      at: 0,
+      at: 'name',
       lastDayTouched: false,
     };
     renderFlow();
@@ -567,7 +594,7 @@ export async function startWizard(root) {
 
   function flowOrder(flow) {
     const details = flow.steps.map((_, i) => i);
-    return flow.isNew ? ['source', 'name', 'look', ...details, 'review'] : [...details, 'review'];
+    return flow.isNew ? ['source', 'name', 'look', ...details, 'review'] : ['name', ...details, 'review'];
   }
 
   function stepHeader(flow, title) {
@@ -640,14 +667,18 @@ export async function startWizard(root) {
     const update = () => {
       const name = normaliseName(input.value);
       flow.values.batch = name;
-      const error = nameError(name, state.batches, today, { isNew: true });
+      // Editing: keeping the batch's own name is fine; only a new name must be free.
+      const error = nameError(name, state.batches, today, { isNew: flow.isNew || name !== flow.name });
       preview.textContent = name ? `Link: ${SITE_BASE}/${name}` : '';
       problem.textContent = name ? error ?? '' : '';
       next.disabled = Boolean(error);
     };
     input.addEventListener('input', update);
     update();
-    show(stepHeader(flow, 'Link name'), el('p', 'meta', 'Parents get this link. It cannot be changed after saving.'), panel, actions);
+    const note = flow.isNew
+      ? 'Parents get this link. It cannot be changed after saving.'
+      : 'Parents get this link. If you change it, the old link stops working.';
+    show(stepHeader(flow, 'Link name'), el('p', 'meta', note), panel, actions);
   }
 
   function renderLook() {
@@ -699,7 +730,8 @@ export async function startWizard(root) {
     show(stepHeader(flow, step.title), panel, actions);
   }
 
-  function renderReview() {
+  // error = the save script's refusal, shown after a failed save (everything typed is kept in the flow).
+  function renderReview(error = null) {
     const flow = state.flow;
     const { values } = flow;
     const nodes = [stepHeader(flow, 'Review & save')];
@@ -710,7 +742,8 @@ export async function startWizard(root) {
       nodes.push(list);
     }
     const panel = el('div', 'panel');
-    const rows = flow.isNew ? [['Link', `${SITE_BASE}/${values.batch}`]] : [];
+    const showLink = flow.isNew || values.batch !== flow.name;
+    const rows = showLink ? [['Link', `${SITE_BASE}/${values.batch}`]] : [];
     for (const key of [...FIELDS.map((f) => f.key), 'last_day']) rows.push([shortLabel(key), values[key] || '—']);
     for (const [name, value] of rows) {
       const line = el('p', '');
@@ -730,7 +763,8 @@ export async function startWizard(root) {
     nodes.push(switchPanel);
 
     const blocker = saveBlocker(values, { isNew: flow.isNew, batches: state.batches, today });
-    const status = blocker ? statusLine(blocker, 'error') : statusLine('');
+    const message = error ?? blocker;
+    const status = message ? statusLine(message, 'error') : statusLine('');
     const actions = el('div', 'actions');
     actions.append(button('Back', 'outline', () => go(-1)));
     const save = button('Save', 'primary', () => saveFlow(save, status));
@@ -742,20 +776,20 @@ export async function startWizard(root) {
 
   async function saveFlow(save, status) {
     const flow = state.flow;
-    const name = flow.isNew ? flow.values.batch : flow.name;
     let body;
-    let saved;
     if (flow.isNew) {
-      saved = cleanValues(flow.values);
-      body = { action: 'create', values: saved };
+      body = { action: 'create', values: cleanValues(flow.values) };
     } else {
-      saved = changedValues(flow.loaded, flow.values);
-      if (Object.keys(saved).length === 0) {
+      body = ipEditRequest(flow.loaded, flow.name, flow.values.batch, flow.values);
+      if (body === null) {
         status.className = 'status';
         status.textContent = 'Nothing changed — nothing to save.';
         return;
       }
-      body = { action: 'update', batch: name, values: saved };
+      if (body.newName) {
+        renderRenameConfirm(body);
+        return;
+      }
     }
     save.disabled = true;
     status.className = 'status';
@@ -767,11 +801,44 @@ export async function startWizard(root) {
       status.textContent = reply.error;
       return;
     }
-    writeRecentSave(name, saved, { full: flow.isNew });
+    await renderSaved(flow, body);
+  }
+
+  // ---- Rename warning, on the page ----
+  // body = the one ipEditRequest body (name and any field changes). The script saves all of it or nothing,
+  // so a refusal goes back to the review step with everything typed kept and the script's error.
+  function renderRenameConfirm(body) {
+    const flow = state.flow;
+    const line = statusLine('');
+    const yes = button('Yes, rename', 'primary', async () => {
+      yes.disabled = true;
+      cancel.disabled = true;
+      line.textContent = 'Saving…';
+      const reply = await api(body);
+      if (!reply.ok) {
+        renderReview(reply.error);
+        return;
+      }
+      await renderSaved(flow, body);
+    });
+    const cancel = button('Cancel', 'outline', () => renderReview());
+    const actions = el('div', 'actions');
+    actions.append(yes, cancel);
+    const panel = el('div', 'panel');
+    panel.append(el('p', '', renameWarningIp(flow.name)), actions, line);
+    show(stepHeader(flow, `Rename “${flow.name}” to “${body.newName}”?`), panel);
+  }
+
+  // body = what was saved: a create, or an update that may rename (newName).
+  async function renderSaved(flow, body) {
+    const renamed = Boolean(body.newName);
+    const name = flow.isNew ? body.values.batch : body.newName ?? body.batch;
+    if (renamed) rememberRename(body.batch, name, cleanValues(flow.values));
+    else writeRecentSave(name, body.values, { full: flow.isNew });
     const problem = await refresh();
     state.flow = null;
     const panel = el('div', 'panel');
-    panel.append(statusLine(flow.isNew
+    panel.append(statusLine(flow.isNew || renamed
       ? 'Saved ✓ — the new link works for parents in about 5 minutes.'
       : 'Saved ✓ — the parents’ page updates within about 5 minutes.', 'ok'));
     if (problem) panel.append(statusLine(problem, 'error'));

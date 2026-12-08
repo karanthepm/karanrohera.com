@@ -48,12 +48,22 @@ export function createMockScript(rows, today) {
     }
     if (index === -1) return fail('No running batch has this link name.');
     if (action === 'update') {
+      // As the script: a newName (not blank, not the old name) renames in the same write; any refusal
+      // writes nothing. The name check is create's (pattern, reserved, not used by a running batch).
+      const renameTo = String(body.newName ?? '').trim();
+      const renaming = renameTo !== '' && renameTo !== batch;
+      if (renaming) {
+        const problem = nameError(renameTo, batches(), today, { isNew: true });
+        if (problem) return fail(problem);
+      }
       for (const [key, value] of Object.entries(values)) {
         if (['batch', 'ended', 'created_at'].includes(key) || !BATCH_COLUMNS.includes(key)) continue;
         if (key === 'show_on_main' && value === 'TRUE') feature(index);
         else table[index][key] = value;
       }
-      return { ok: true };
+      if (!renaming) return { ok: true };
+      table[index].batch = renameTo;
+      return { ok: true, batch: renameTo };
     }
     if (action === 'end') {
       Object.assign(table[index], { ended: today, show_on_main: '' });

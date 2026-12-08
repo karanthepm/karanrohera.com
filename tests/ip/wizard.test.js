@@ -267,3 +267,100 @@ test('wizardMode: sample data never reaches the real script', () => {
   assert.equal(mode('data=sample'), 'blocked');
   assert.equal(mode('data='), 'blocked');
 });
+
+// ---- Rename a running batch (Task 7) ----
+import { ipEditRequest, renameWarningIp, rememberRename, readRecentSave } from '../../site/aol/ip/js/wizard.js';
+import { createMockScript } from '../../site/aol/ip/js/wizard-mock.js';
+import { nameError } from '../../site/aol/ip/js/batches.js';
+
+const LOADED = { ...valuesWith(), batch: 'winter-rohini', last_day: '2027-01-03', show_on_main: 'TRUE' };
+
+test('ipEditRequest: name only sends values {} and newName (values never carry batch)', () => {
+  assert.deepEqual(ipEditRequest(LOADED, 'winter-rohini', 'winter-pitampura', { ...LOADED, batch: 'winter-pitampura' }),
+    { action: 'update', batch: 'winter-rohini', values: {}, newName: 'winter-pitampura' });
+});
+
+test('ipEditRequest: fields only sends no newName', () => {
+  assert.deepEqual(ipEditRequest(LOADED, 'winter-rohini', 'winter-rohini', { ...LOADED, venue: 'New place' }),
+    { action: 'update', batch: 'winter-rohini', values: { venue: 'New place' } });
+});
+
+test('ipEditRequest: name and fields go in one body', () => {
+  assert.deepEqual(ipEditRequest(LOADED, 'winter-rohini', 'winter-pitampura', { ...LOADED, batch: 'winter-pitampura', venue: 'New place' }),
+    { action: 'update', batch: 'winter-rohini', values: { venue: 'New place' }, newName: 'winter-pitampura' });
+});
+
+test('ipEditRequest: nothing changed gives null', () => {
+  assert.equal(ipEditRequest(LOADED, 'winter-rohini', 'winter-rohini', { ...LOADED }), null);
+});
+
+test('ipEditRequest: a name that normalises to the old one is not a rename; a new name is sent normalised', () => {
+  assert.equal(ipEditRequest(LOADED, 'winter-rohini', '  Winter-Rohini ', { ...LOADED }), null);
+  const body = ipEditRequest(LOADED, 'winter-rohini', 'WINTER-ROHINI', { ...LOADED, venue: 'New place' });
+  assert.equal('newName' in body, false);
+  assert.equal(ipEditRequest(LOADED, 'winter-rohini', ' Winter Pitampura ', { ...LOADED }).newName, 'winter-pitampura');
+});
+
+test('renameWarningIp is the exact sentence with the old link', () => {
+  assert.equal(renameWarningIp('winter-rohini'),
+    "The old link karanrohera.com/aol/ip/winter-rohini will stop working. Anyone you've already sent it to will see 'couldn't find'. Rename anyway?");
+});
+
+test('nameError in edit mode ({ isNew: name !== oldName }) accepts the unchanged name and refuses a running one', () => {
+  const batches = rowsToBatches(v11Rows());
+  const today = '2026-12-07';
+  const check = (name) => nameError(name, batches, today, { isNew: name !== 'winter-rohini' });
+  assert.equal(check('winter-rohini'), null);
+  assert.match(check('winter-rohini-2'), /already used by a running batch/);
+  assert.equal(check('summer-old'), null, 'an ended name is reusable');
+  assert.match(check('aol'), /used by the website itself/);
+});
+
+test("mock script's update honours newName, and a refusal writes nothing", async () => {
+  const send = createMockScript(v11Rows(), '2026-12-07');
+  const list = async () => (await send({ passcode: 'p', action: 'list' })).rows.map((r) => [r.batch, r.venue, r.ended]);
+  const before = await list();
+
+  const taken = await send({ passcode: 'p', action: 'update', batch: 'winter-rohini', newName: 'winter-rohini-2', values: { venue: 'New' } });
+  assert.equal(taken.ok, false);
+  assert.match(taken.error, /already used by a running batch/);
+  const reserved = await send({ passcode: 'p', action: 'update', batch: 'winter-rohini', newName: 'aol', values: {} });
+  assert.equal(reserved.ok, false);
+  assert.deepEqual(await list(), before);
+
+  const renamed = await send({ passcode: 'p', action: 'update', batch: 'winter-rohini', newName: 'summer-old', values: { venue: 'New' } });
+  assert.deepEqual(renamed, { ok: true, batch: 'summer-old' });
+  const after = await list();
+  assert.deepEqual(after[0], ['summer-old', 'New', '']);
+  assert.equal(after.some(([name]) => name === 'winter-rohini'), false);
+
+  const sameName = await send({ passcode: 'p', action: 'update', batch: 'summer-old', newName: 'summer-old', values: {} });
+  assert.deepEqual(sameName, { ok: true });
+});
+
+test('rememberRename: the recent save moves to the new name, so the share page finds it before Google catches up', () => {
+  const store = new Map();
+  const saved = globalThis.localStorage;
+  globalThis.localStorage = {
+    getItem: (k) => (store.has(k) ? store.get(k) : null),
+    setItem: (k, v) => store.set(k, String(v)),
+    removeItem: (k) => store.delete(k),
+  };
+  try {
+    const published = rowsToBatches(v11Rows());
+    store.set('ip-recent-save', JSON.stringify({ at: Date.now(), batch: 'winter-rohini', full: false, values: { venue: 'Earlier edit' } }));
+    const values = { ...cleanValues(LOADED), batch: 'winter-pitampura', venue: 'New place' };
+    rememberRename('winter-rohini', 'winter-pitampura', values);
+
+    const recent = readRecentSave();
+    assert.equal(recent.batch, 'winter-pitampura');
+    assert.equal(recent.full, true);
+    assert.equal(recent.values.venue, 'New place');
+    assert.equal(store.size, 1, "the old name's entry is gone");
+    const picked = pickShareBatch(withRecentBatch(published, recent, Date.now()), 'winter-pitampura', '2026-12-07');
+    assert.equal(picked.status, 'running');
+    assert.equal(applyRecentSave(picked.batch, recent, Date.now()).venue, 'New place');
+  } finally {
+    globalThis.localStorage = saved;
+  }
+});
