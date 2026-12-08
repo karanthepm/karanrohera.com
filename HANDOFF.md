@@ -26,13 +26,16 @@ Use a short lowercase key, for example `abc`. Touch these:
 1. `site/shared/js/config.js`: add the key to `PROGRAM_ORDER` and an entry to `PROGRAMS` (copy `sahaj`).
 2. `site/abc/index.html` and `site/abc/share.html` (copy `site/sahaj/`).
 3. `site/shared/css/abc.css` (copy `sahaj.css`). For the cover tile: `TILE_CLASS` in `site/shared/js/cover.js` and a `.tile.abc` block in `site/shared/css/cover.css`.
-4. `site/_redirects`: the `share` and `share.html` lines first, then `/abc/:name` and `/abc/:name/` (copy the sahaj block).
-5. Reserved names: add `abc` to `RESERVED_NAMES` in all three places: `apps-script/Code.gs`, `site/shared/js/update.js`, `site/ip/js/settings.js`.
-6. `apps-script/Code.gs`: add `abc` to `PROGRAM_KEYS`, then deploy a new version (see below).
+4. `site/shared/js/message.js`: `buildMessage` sends any key it does not know to the Happiness heading. Give the new program its own heading or text branch, and add its expected text to `tests/message.test.js`.
+5. `site/shared/js/program-page.js`, `renderHero` (around lines 155-168): add a branch only if the program has a special hero (as `youth` and `sahaj` do). Otherwise the standard title and "who" line are used.
+6. Sample rows: add `abc` rows to `site/shared/sample/programs.csv` and `site/shared/sample/settings.csv`, so `?data=sample` and the update page mock show the program.
+7. `site/_redirects`: the `share`, `share.html` and `share/` lines first, then `/abc/:name` and `/abc/:name/` (copy the sahaj block).
+8. Reserved names: add `abc` to `RESERVED_NAMES` in all three places: `apps-script/Code.gs`, `site/shared/js/update.js`, `site/ip/js/settings.js`.
+9. `apps-script/Code.gs`: add `abc` to `PROGRAM_KEYS`, then deploy a new version (see below).
 
 Tests that guard this:
 
-- `tests/links.test.js` fails if `_redirects` lacks the share or batch lines for a program in `PROGRAM_ORDER`, or if a top-level file has no explicit lines above `:name`.
+- `tests/links.test.js` fails if `_redirects` lacks the share or batch lines for a program in `PROGRAM_ORDER`, or if a top-level file has no explicit lines above `:name` (a page needs its clean, `.html` and trailing-slash lines).
 - `tests/ip/apps-script.test.js` ("reserved names match the update page's list") fails if the three `RESERVED_NAMES` lists differ.
 - `tests/ip/apps-script.test.js` ("the script's PROGRAM_KEYS match the site's PROGRAM_ORDER") fails if `PROGRAM_KEYS` in Code.gs differs from `PROGRAM_ORDER`.
 
@@ -55,6 +58,8 @@ Tests that guard this:
 - The update page remembers the passcode under the localStorage key `aolprograms-update-passcode`. The name is historical (old `/aolprograms` address); kept so the saved passcode still works.
 - Batch link names are locked after the first save. A rename feature is planned.
 - `site/` is public. Never put a secret in it.
+- **Before adding a root `index.html` (the future portfolio), also add `site/404.html`.** Without it, Cloudflare Pages treats the site as a single-page app and serves the root page with 200 for every unknown address. That breaks the pages' "couldn't find" behaviour and real 404s.
+- **karanrohera.pages.dev is a public copy of the site.** `site/_headers` sends `X-Robots-Tag: noindex` for that host only, to keep it out of search engines. Keep that file when you change hosting settings.
 
 ## Open items
 
