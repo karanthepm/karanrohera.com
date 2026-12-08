@@ -57,10 +57,17 @@ const rules = readFileSync(site('_redirects'), 'utf8')
   .filter((line) => line !== '' && !line.startsWith('#'))
   .map((line) => line.split(/\s+/));
 
-test('_redirects: every line is "<from> <to> 200"', () => {
+const ruleText = (rule) => rule.join(' ');
+
+test('_redirects: every line is "<from> <to> 200", or a 301 from an old .html address to its clean form', () => {
   for (const rule of rules) {
-    assert.equal(rule.length, 3, rule.join(' '));
-    assert.equal(rule[2], '200', rule.join(' '));
+    assert.equal(rule.length, 3, ruleText(rule));
+    const [from, to, status] = rule;
+    if (status === '301') {
+      assert.ok(from.endsWith('.html') && to === from.slice(0, -'.html'.length), ruleText(rule));
+    } else {
+      assert.equal(status, '200', ruleText(rule));
+    }
   }
 });
 
@@ -70,24 +77,43 @@ test('_redirects has a share line and a batch line for every program, explicit l
     const placeholder = fromList.indexOf(`/${p}/:name`);
     assert.ok(placeholder >= 0, `/${p}/:name line`);
     assert.deepEqual(rules[placeholder], [`/${p}/:name`, `/${p}/`, '200']);
-    assert.ok(rules.some((r) => r.join(' ') === `/${p}/:name/ /${p}/ 200`), `/${p}/:name/ line`);
+    assert.ok(rules.some((r) => ruleText(r) === `/${p}/:name/ /${p}/ 200`), `/${p}/:name/ line`);
     assert.ok(fromList.indexOf(`/${p}/:name/`) > placeholder, `/${p}/:name/ comes after /${p}/:name`);
-    // Every real top-level file other than index.html needs its own line above the placeholders,
-    // so a file added later without a rule fails here.
-    const files = readdirSync(site(p)).filter((f) => f !== 'index.html' && !f.startsWith('.') && statSync(site(`${p}/${f}`)).isFile());
-    assert.ok(files.includes('share.html'), `${p} has a share page`);
-    for (const file of files) {
-      const from = `/${p}/${file.replace(/\.html$/, '')}`;
+    const lineAbove = (from) => {
       const at = fromList.indexOf(from);
       assert.ok(at >= 0 && at < placeholder, `${from} needs a line above /${p}/:name`);
-      assert.equal(rules[at][1], `/${p}/${file}`, `${from} serves ${file}`);
+      return rules[at];
+    };
+    // Every real top-level file other than index.html needs its own lines above the placeholders,
+    // so a file added later without a rule fails here. A page needs two: the clean address serves
+    // it, and the old .html address (one segment, so :name would catch it) moves to the clean one.
+    const entries = readdirSync(site(p)).filter((f) => !f.startsWith('.'));
+    const files = entries.filter((f) => f !== 'index.html' && statSync(site(`${p}/${f}`)).isFile());
+    assert.ok(files.includes('share.html'), `${p} has a share page`);
+    for (const file of files) {
+      if (file.endsWith('.html')) {
+        const clean = `/${p}/${file.slice(0, -'.html'.length)}`;
+        assert.deepEqual(lineAbove(clean), [clean, `/${p}/${file}`, '200'], `${clean} serves ${file}`);
+        assert.deepEqual(lineAbove(`/${p}/${file}`), [`/${p}/${file}`, clean, '301'], `/${p}/${file} moves to ${clean}`);
+      } else {
+        assert.deepEqual(lineAbove(`/${p}/${file}`), [`/${p}/${file}`, `/${p}/${file}`, '200'], `/${p}/${file} serves itself`);
+      }
+    }
+    // /<p>/:name/ would shadow a subfolder page, so no subfolder may have an index.html.
+    for (const dir of entries.filter((f) => statSync(site(`${p}/${f}`)).isDirectory())) {
+      assert.ok(!existsSync(site(`${p}/${dir}/index.html`)), `/${p}/${dir}/ would be shadowed by /${p}/:name/`);
     }
   }
 });
 
 test('_redirects: no line points outside site/', () => {
-  for (const [, to] of rules) {
+  const served = new Set(rules.filter(([, , status]) => status === '200').map(([from]) => from));
+  for (const [, to, status] of rules) {
     assert.ok(to.startsWith('/') && !to.startsWith('//') && !to.includes('..'), to);
+    if (status === '301') {
+      assert.ok(served.has(to), `${to} has its own 200 line`);
+      continue;
+    }
     const target = to.endsWith('/') ? `${to.slice(1)}index.html` : to.slice(1);
     assert.ok(existsSync(site(target)), `${to} exists in site/`);
   }
@@ -118,5 +144,6 @@ test('detailsHref and the cover Intuition button use /<program>/<name>', () => {
 test('update page shows the full clean link for a name as it is typed', () => {
   assert.equal(batchLink('hp', 'dec'), 'karanrohera.com/hp/dec');
   assert.equal(batchLink('youth', ' jan-rohini '), 'karanrohera.com/youth/jan-rohini');
+  assert.equal(batchLink('hp', 'Dec Rohini'), 'karanrohera.com/hp/dec-rohini');
   assert.equal(batchLink('sahaj', '  '), '');
 });

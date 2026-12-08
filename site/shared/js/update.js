@@ -2,7 +2,7 @@ import { SAVE_URL, PROGRAMS, PROGRAM_ORDER, INTEREST_FORM_URL } from './config.j
 import { isIsoDate, todayInIndia, datesText } from './dates.js';
 import { parseCsv } from './csv.js';
 import { el } from './program-page.js';
-import { rowToBatch, hasValidDates } from './programs.js';
+import { rowToBatch, hasValidDates, normaliseBatch } from './programs.js';
 import { buildMessage, whatsappUrl, copyMessage } from './message.js';
 
 // ---- Pure rules: no DOM ----
@@ -95,9 +95,10 @@ export function batchErrors(values, { isNew, name = '', program, batches = [], t
 }
 
 // The batch's public link as Karan types its name, shown under the name field. '' while blank.
+// Normalised as the pages read it (as the ip wizard's preview); Save still checks the name itself.
 // Like SITE_BASE in site/ip/js/settings.js; Cloudflare serves the program page at /<program>/<name>.
 export function batchLink(programKey, name) {
-  const typed = name.trim();
+  const typed = normaliseBatch(name);
   return typed === '' ? '' : `karanrohera.com${PROGRAMS[programKey].path}${typed}`;
 }
 

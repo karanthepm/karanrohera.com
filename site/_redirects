@@ -1,21 +1,28 @@
-# Cloudflare Pages rules. 200 = serve the right-hand page at the address asked for (a rewrite).
-# First match wins. :name is one path segment, so /hp/js/x.js or /ip/sample/x.csv never match.
+# Cloudflare Pages rules. 200 = serve the right-hand page at the address asked for (a rewrite);
+# 301 = send the browser to the right-hand address. First match wins. :name is one path segment,
+# so /hp/js/x.js or /ip/sample/x.csv never match.
 # Every real top-level file in a program folder other than index.html needs its own line above
-# that folder's :name lines (tests/links.test.js checks this).
+# that folder's :name lines; a page needs two, because its old .html address is one segment too and
+# would otherwise fall into :name (tests/links.test.js checks this).
 
-/ip/share        /ip/share.html     200
-/ip/update       /ip/update.html    200
-/ip/:name        /ip/               200
-/ip/:name/       /ip/               200
+/ip/share          /ip/share.html     200
+/ip/share.html     /ip/share          301
+/ip/update         /ip/update.html    200
+/ip/update.html    /ip/update         301
+/ip/:name          /ip/               200
+/ip/:name/         /ip/               200
 
-/hp/share        /hp/share.html     200
-/hp/:name        /hp/               200
-/hp/:name/       /hp/               200
+/hp/share          /hp/share.html     200
+/hp/share.html     /hp/share          301
+/hp/:name          /hp/               200
+/hp/:name/         /hp/               200
 
-/sahaj/share     /sahaj/share.html  200
-/sahaj/:name     /sahaj/            200
-/sahaj/:name/    /sahaj/            200
+/sahaj/share       /sahaj/share.html  200
+/sahaj/share.html  /sahaj/share       301
+/sahaj/:name       /sahaj/            200
+/sahaj/:name/      /sahaj/            200
 
-/youth/share     /youth/share.html  200
-/youth/:name     /youth/            200
-/youth/:name/    /youth/            200
+/youth/share       /youth/share.html  200
+/youth/share.html  /youth/share       301
+/youth/:name       /youth/            200
+/youth/:name/      /youth/            200

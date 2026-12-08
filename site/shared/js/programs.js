@@ -50,7 +50,7 @@ export function toSettings(rows) {
 }
 
 // A batch name as typed: trimmed, lowercased, spaces to dashes (as normaliseName in site/ip/js/batches.js).
-const normaliseBatch = (raw) => raw.trim().toLowerCase().replace(/\s+/g, '-');
+export const normaliseBatch = (raw) => raw.trim().toLowerCase().replace(/\s+/g, '-');
 
 // ?batch= as typed, normalised. Null when absent.
 export function batchParam(params) {
