@@ -2,6 +2,8 @@ import { SAVE_URL, PROGRAMS, PROGRAM_ORDER, INTEREST_FORM_URL } from './config.j
 import { isIsoDate, todayInIndia, datesText } from './dates.js';
 import { parseCsv } from './csv.js';
 import { el } from './program-page.js';
+import { rowToBatch, hasValidDates } from './programs.js';
+import { buildMessage, whatsappUrl, copyMessage } from './message.js';
 
 // ---- Pure rules: no DOM ----
 
@@ -118,6 +120,13 @@ export function splitBatches(rows, program, today) {
   return { running, ended };
 }
 
+// WhatsApp message for a row of the script's fresh list (the published CSV lags by about 5 minutes).
+// Null when the row's dates are broken, as the share page then has no message either.
+export function messageForRow(programKey, row) {
+  const batch = rowToBatch(row);
+  return hasValidDates(batch) ? buildMessage(programKey, batch) : null;
+}
+
 // ---- Talking to the save script ----
 
 // 'mock' = pretend script over the sample files; 'blocked' = sample data without the mock (the real
@@ -209,8 +218,9 @@ function textInput(value, type = 'text') {
   return input;
 }
 
-// Browser entry. ?data=sample&mock=1 uses a pretend save script over the sample files (not linked
-// anywhere); &today=YYYY-MM-DD previews another day. Without mock the page talks to the real script.
+// Browser entry. No data parameter = the real save script. ?data=sample&mock=1 uses a pretend script
+// over the sample files (not linked anywhere); &today=YYYY-MM-DD previews another day. A data parameter
+// without &mock=1 is blocked, so sample data can never reach the real script.
 export async function startUpdate(root) {
   const params = new URLSearchParams(location.search);
   const mode = modeFor(params);
@@ -220,7 +230,6 @@ export async function startUpdate(root) {
   }
   const mock = mode === 'mock';
   const today = mock && isIsoDate(params.get('today')) ? params.get('today') : todayInIndia();
-  const sampleQuery = mock ? '&data=sample' : '';
 
   let send;
   if (mock) {
@@ -328,11 +337,31 @@ export async function startUpdate(root) {
       button('Edit', 'primary', () => renderForm(key, batch)),
       button('End', 'outline', () => renderEndConfirm(key, batch)),
     );
-    const share = el('a', 'btn small outline', 'WhatsApp message');
-    share.href = `${PROGRAMS[key].path}share.html?batch=${encodeURIComponent(batch.batch)}${sampleQuery}`;
-    row.append(share);
+    row.append(button('WhatsApp message', 'outline', () => renderMessage(key, batch)));
     card.append(row);
     return card;
+  }
+
+  // ---- WhatsApp message, built here from the fresh list row ----
+  function renderMessage(key, batch) {
+    const back = button('← Back to batches', 'outline', () => renderProgram(key));
+    const title = el('h1', '', `WhatsApp message · ${batch.batch}`);
+    const text = messageForRow(key, batch);
+    if (text === null) {
+      show(back, title, status("This batch's first or last day needs fixing before a message can be made.", 'error'));
+      return;
+    }
+    const pre = el('pre', 'message-text', text);
+    const panel = el('section', 'panel');
+    panel.append(pre);
+    const line = status('');
+    const send = el('a', 'btn small outline', 'Open in WhatsApp');
+    send.href = whatsappUrl(text);
+    send.target = '_blank';
+    send.rel = 'noopener';
+    const actions = el('div', 'actions');
+    actions.append(button('Copy', 'primary', () => copyMessage(text, pre, line)), send);
+    show(back, title, el('p', 'meta', PROGRAMS[key].name), panel, actions, line);
   }
 
   function renderEndConfirm(key, batch) {

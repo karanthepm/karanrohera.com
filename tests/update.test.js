@@ -2,8 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   BATCH_FIELDS, REQUIRED_FIELDS, batchErrors, draftFrom, changedValues, callScript, splitBatches,
-  modeFor, programsBody, settingsBody,
+  modeFor, programsBody, settingsBody, messageForRow,
 } from '../shared/js/update.js';
+import { toProgramBatches } from '../shared/js/programs.js';
+import { buildMessage } from '../shared/js/message.js';
 
 const TODAY = '2026-12-08';
 
@@ -189,4 +191,33 @@ test('running matches the script: not ended and last day not past, first day not
   assert.deepEqual(check({}, { batches: [broken], name: 'broken' }), ['"broken" is already used by a running batch.']);
   const finished = row('hp', 'done', { last_day: '2026-12-07' });
   assert.deepEqual(splitBatches([finished], 'hp', TODAY).ended.map((r) => r.batch), ['done']);
+});
+
+// A row as the save script's "list" returns it: one object per Programs row, keyed by header.
+const SCRIPT_ROW = {
+  program: 'hp', batch: 'dec-rohini', ended: '', first_day: '2026-12-24', last_day: '2026-12-27',
+  created_at: '2026-12-01T10:00:00.000Z', teachers: 'Karan Rohera , Jaya Rajani',
+  venue: 'D 10, Parvana Vihar Sector 9 Rohini Delhi', maps_link: 'tiny.cc/aolsec9',
+  slot1_label: 'Morning', slot1_time: '6-9 AM', slot1_link: 'aolt.in/1', slot2_label: 'Evening', slot2_time: '6-9 PM',
+  slot2_link: 'aolt.in/2', phone_1: '9716030423', phone_2: '9818734540',
+};
+const csvMessage = (key, rowObject) => {
+  const headers = Object.keys(rowObject);
+  return buildMessage(key, toProgramBatches([headers, headers.map((h) => rowObject[h])])[0]);
+};
+
+test("update page's message from a script row equals the CSV path's message", () => {
+  for (const key of ['hp', 'ssp', 'yesplus']) {
+    const scriptRow = { ...SCRIPT_ROW, program: key };
+    const text = messageForRow(key, scriptRow);
+    assert.equal(text, csvMessage(key, scriptRow));
+    assert.ok(text.includes('6-9 PM'));
+  }
+  const oneSlotNoPhone2 = { ...SCRIPT_ROW, slot2_label: '', slot2_time: '', slot2_link: '', phone_2: '', maps_link: '' };
+  assert.equal(messageForRow('ssp', oneSlotNoPhone2), csvMessage('ssp', oneSlotNoPhone2));
+});
+
+test('no message for a row whose dates are broken', () => {
+  assert.equal(messageForRow('hp', { ...SCRIPT_ROW, first_day: '' }), null);
+  assert.equal(messageForRow('hp', { ...SCRIPT_ROW, first_day: '2026-12-28' }), null);
 });

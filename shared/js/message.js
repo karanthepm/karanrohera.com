@@ -74,6 +74,22 @@ export function whatsappUrl(text) {
   return 'https://wa.me/?text=' + encodeURIComponent(text);
 }
 
+// Copy button action, shared with the update page. If the browser refuses, the text in `pre` is
+// selected for a copy by hand. The outcome goes into `status`.
+export async function copyMessage(text, pre, status) {
+  try {
+    await navigator.clipboard.writeText(text);
+    status.textContent = 'Copied ✓';
+  } catch {
+    const range = document.createRange();
+    range.selectNodeContents(pre);
+    const selection = getSelection();
+    selection.removeAllRanges();
+    selection.addRange(range);
+    status.textContent = 'Could not copy automatically. The text is selected: copy it by hand.';
+  }
+}
+
 export const SHARE_HINT = 'Open the message for a batch from the update page.';
 
 // Browser entry for share.html. Needs ?batch=<name>; ?data=sample works as on the program pages.
@@ -102,19 +118,7 @@ export async function startShare(root, programKey) {
   const status = el('p', 'status', '');
   const copy = el('button', 'btn ghost', 'Copy');
   copy.type = 'button';
-  copy.addEventListener('click', async () => {
-    try {
-      await navigator.clipboard.writeText(text);
-      status.textContent = 'Copied ✓';
-    } catch {
-      const range = document.createRange();
-      range.selectNodeContents(pre);
-      const selection = getSelection();
-      selection.removeAllRanges();
-      selection.addRange(range);
-      status.textContent = 'Could not copy automatically. The text is selected: copy it by hand.';
-    }
-  });
+  copy.addEventListener('click', () => copyMessage(text, pre, status));
   const send = el('a', 'btn', 'Open in WhatsApp');
   send.href = whatsappUrl(text);
   send.target = '_blank';
