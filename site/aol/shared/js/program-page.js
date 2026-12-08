@@ -1,6 +1,7 @@
 import {
-  PROGRAMS, INTEREST_FORM_URL, FALLBACK_PHONES, PROGRAMS_CSV_URL, SETTINGS_CSV_URL,
+  PROGRAMS, FALLBACK_PHONES, PROGRAMS_CSV_URL, SETTINGS_CSV_URL,
 } from './config.js';
+import { interestUrl } from './interest.js';
 import { datesText, daysText, todayInIndia } from './dates.js';
 import { fetchRows } from './csv.js';
 import {
@@ -10,11 +11,12 @@ import {
 // ---- Model builders: pure, no DOM ----
 
 // Settings sheet row wins; a blank cell keeps the built-in default.
+// interestForm is only the Settings override ('' when blank); pass it to interestUrl.
 export function programSettings(programKey, settings) {
   const row = settings?.[programKey];
   return {
     forLine: row?.forLine || PROGRAMS[programKey].forLine,
-    interestForm: row?.interestForm || INTEREST_FORM_URL,
+    interestForm: row?.interestForm || '',
   };
 }
 
@@ -35,9 +37,12 @@ export function interestModel(url, primary) {
 
 const phonesOf = (batch) => (batch?.phones?.length ? batch.phones : FALLBACK_PHONES);
 
+// batches === null means the Sheet was unreachable: hp and sahaj then show the
+// coming-soon line only (no interest box); youth keeps its interest box.
 export function buildListModel(programKey, batches, settings, today) {
   const program = PROGRAMS[programKey];
   const { forLine, interestForm } = programSettings(programKey, settings);
+  const formUrl = interestUrl(programKey, interestForm);
   const upcoming = upcomingFor(batches ?? [], programKey, today);
   const model = {
     kind: 'list',
@@ -52,21 +57,33 @@ export function buildListModel(programKey, batches, settings, today) {
     })),
     phones: FALLBACK_PHONES,
   };
-  if (upcoming.length === 0 && !program.interest) model.emptyText = COMING_SOON;
-  if (program.interest) model.interest = interestModel(interestForm, upcoming.length === 0);
+  if (program.interest) {
+    // youth: primary box when empty, the secondary "Can't make these dates?" box under batches.
+    model.interest = interestModel(formUrl, upcoming.length === 0);
+  } else if (upcoming.length === 0) {
+    if (batches === null) model.emptyText = COMING_SOON;
+    else model.interest = interestModel(formUrl, true);
+  }
   return model;
 }
 
 export function buildBatchModel(programKey, batches, settings, name, today) {
   const program = PROGRAMS[programKey];
   const { forLine, interestForm } = programSettings(programKey, settings);
+  const formUrl = interestUrl(programKey, interestForm);
   const found = resolveProgramBatch(batches ?? [], programKey, name, today);
   if (found.status === 'unknown') {
-    return { kind: 'unknown', program: programKey, forLine, message: "We couldn't find this program. Please check the link or call the teacher.", phones: FALLBACK_PHONES };
+    return {
+      kind: 'unknown', program: programKey, forLine, message: "We couldn't find this program. Please check the link or call the teacher.",
+      phones: FALLBACK_PHONES, interest: interestModel(formUrl, true),
+    };
   }
   const b = found.batch;
   if (found.status === 'ended') {
-    return { kind: 'ended', program: programKey, forLine, message: 'This program has ended.', phones: phonesOf(b) };
+    return {
+      kind: 'ended', program: programKey, forLine, message: 'This program has ended.',
+      phones: phonesOf(b), interest: interestModel(formUrl, true),
+    };
   }
   const model = {
     kind: 'batch',
@@ -83,7 +100,7 @@ export function buildBatchModel(programKey, batches, settings, name, today) {
     phones: phonesOf(b),
   };
   if (program.healthNote) model.healthNote = program.healthNote;
-  if (program.interest) model.interest = interestModel(interestForm, false);
+  if (program.interest) model.interest = interestModel(formUrl, false);
   return model;
 }
 
@@ -255,6 +272,7 @@ function renderMessage(model) {
   frag.append(renderHero(model));
   const body = el('div', 'body');
   body.append(el('p', 'when', model.message));
+  if (model.interest) body.append(renderInterest(model.interest));
   frag.append(body, renderPhones(model.phones));
   return frag;
 }

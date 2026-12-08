@@ -15,6 +15,14 @@ export const FALLBACK_PHONES = ['9716030423', '9818734540'];
 export const PLACE = 'Rohini, Delhi';
 export const INTEREST_FORM_URL =
   'https://docs.google.com/forms/d/e/1FAIpQLSettZZAp591-hmZ8Rla_x3yvCHdsF0qbs5jCvMNo8FazpaINQ/viewform';
+// The form's "Which program?" question and its choices, word for word as on the form.
+export const INTEREST_ENTRY = 'entry.1369917823';
+export const INTEREST_CHOICES = {
+  ip: 'Intuition Process',
+  hp: 'Happiness Program',
+  sahaj: 'Sahaj Samadhi Meditation',
+  youth: 'Youth',
+};
 
 export const PROGRAM_ORDER = ['hp', 'sahaj', 'youth'];
 

@@ -2,7 +2,8 @@ import test from 'node:test';
 import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { toProgramBatches } from '../site/aol/shared/js/programs.js';
-import { FALLBACK_PHONES, INTEREST_FORM_URL, PROGRAMS } from '../site/aol/shared/js/config.js';
+import { FALLBACK_PHONES, PROGRAMS } from '../site/aol/shared/js/config.js';
+import { interestUrl } from '../site/aol/shared/js/interest.js';
 import {
   programSettings, mapsUrl, buildListModel, buildBatchModel, pageModel, safeHref,
 } from '../site/aol/shared/js/program-page.js';
@@ -48,7 +49,22 @@ test('list: nothing upcoming → no cards, fallback phones; youth interest is pr
   assert.deepEqual(hp.phones, FALLBACK_PHONES);
   const y = buildListModel('youth', batches(), {}, TODAY);
   assert.equal(y.interest.primary, true);
-  assert.equal(y.interest.url, INTEREST_FORM_URL);
+  assert.equal(y.interest.url, interestUrl('youth'));
+});
+
+test('list: hp and sahaj with nothing upcoming → primary interest box, pre-filled, no empty text', () => {
+  const sahaj = buildListModel('sahaj', [], {}, TODAY);
+  assert.equal(sahaj.interest.primary, true);
+  assert.equal(sahaj.interest.url, interestUrl('sahaj'));
+  assert.equal(sahaj.interest.text, 'New dates coming soon.');
+  assert.equal(sahaj.emptyText, undefined);
+  const hp = buildListModel('hp', batches(row({ last_day: '2026-12-01', first_day: '2026-11-28' })), {}, TODAY);
+  assert.equal(hp.interest.url, interestUrl('hp'));
+});
+
+test('list: a Settings interest_form override is used as-is', () => {
+  const m = buildListModel('hp', [], { hp: { forLine: '', interestForm: 'https://forms.gle/x' } }, TODAY);
+  assert.equal(m.interest.url, 'https://forms.gle/x');
 });
 
 test('list: youth with dates → interest present, primary false; hp list has no interest', () => {
@@ -59,10 +75,16 @@ test('list: youth with dates → interest present, primary false; hp list has no
   assert.equal('interest' in buildListModel('hp', batches(row()), {}, TODAY), false);
 });
 
-test('list: failed fetch (batches null) → no cards, fallback phones', () => {
-  const m = buildListModel('hp', null, {}, TODAY);
-  assert.deepEqual(m.cards, []);
-  assert.deepEqual(m.phones, FALLBACK_PHONES);
+test('list: failed fetch (batches null) → no cards, fallback phones, coming soon, no interest', () => {
+  for (const key of ['hp', 'sahaj']) {
+    const m = buildListModel(key, null, {}, TODAY);
+    assert.deepEqual(m.cards, []);
+    assert.deepEqual(m.phones, FALLBACK_PHONES);
+    assert.equal(m.emptyText, 'New dates coming soon.', key);
+    assert.equal(m.interest, undefined, key);
+  }
+  // Youth keeps what it showed before: the primary interest box.
+  assert.equal(buildListModel('youth', null, {}, TODAY).interest.primary, true);
 });
 
 test('list: always shows both fallback phones, even when the batch has its own', () => {
@@ -70,9 +92,9 @@ test('list: always shows both fallback phones, even when the batch has its own',
   assert.deepEqual(m.phones, FALLBACK_PHONES);
 });
 
-test('copy: hp empty list says New dates coming soon.', () => {
+test('copy: hp empty list says New dates coming soon. in its interest box', () => {
   const m = buildListModel('hp', batches(), {}, TODAY);
-  assert.equal(m.emptyText, 'New dates coming soon.');
+  assert.equal(m.interest.text, 'New dates coming soon.');
 });
 
 test('copy: youth empty list has the primary box and no intro text', () => {
@@ -101,6 +123,7 @@ test('pageModel: failed programs fetch on a ?batch= link → coming-soon list wi
   assert.equal(m.kind, 'list');
   assert.deepEqual(m.cards, []);
   assert.equal(m.emptyText, 'New dates coming soon.');
+  assert.equal(m.interest, undefined);
   assert.deepEqual(m.phones, FALLBACK_PHONES);
 });
 
@@ -132,17 +155,27 @@ test('batch: unknown name → kind unknown, fallback phones', () => {
   assert.deepEqual(m.phones, FALLBACK_PHONES);
 });
 
+test('batch: unknown and ended pages carry the primary interest box', () => {
+  const unknown = buildBatchModel('sahaj', batches(row({ program: 'sahaj' })), {}, 'nope', TODAY);
+  assert.equal(unknown.interest.primary, true);
+  assert.equal(unknown.interest.url, interestUrl('sahaj'));
+  assert.equal(unknown.interest.button, 'Register your interest');
+  const ended = buildBatchModel('hp', batches(row()), {}, 'dec-rohini', '2026-12-28');
+  assert.equal(ended.interest.primary, true);
+  assert.equal(ended.interest.url, interestUrl('hp'));
+});
+
 test('mapsUrl uses the pasted link, else a search for the venue', () => {
   assert.equal(mapsUrl({ mapsLink: 'https://tiny.cc/x', venue: 'V' }), 'https://tiny.cc/x');
   assert.equal(mapsUrl({ mapsLink: '', venue: 'D 10, Rohini' }),
     'https://www.google.com/maps/search/?api=1&query=D%2010%2C%20Rohini');
 });
 
-test('programSettings: Settings row overrides defaults; blank row keeps defaults', () => {
+test('programSettings: Settings row overrides defaults; blank row keeps defaults, no form override', () => {
   const s = { hp: { forLine: 'Custom', interestForm: 'https://f' }, sahaj: { forLine: '', interestForm: '' } };
   assert.deepEqual(programSettings('hp', s), { forLine: 'Custom', interestForm: 'https://f' });
-  assert.deepEqual(programSettings('sahaj', s), { forLine: PROGRAMS.sahaj.forLine, interestForm: INTEREST_FORM_URL });
-  assert.deepEqual(programSettings('hp', null), { forLine: PROGRAMS.hp.forLine, interestForm: INTEREST_FORM_URL });
+  assert.deepEqual(programSettings('sahaj', s), { forLine: PROGRAMS.sahaj.forLine, interestForm: '' });
+  assert.deepEqual(programSettings('hp', null), { forLine: PROGRAMS.hp.forLine, interestForm: '' });
 });
 
 test('safeHref keeps web links and site paths; a bare host gets https://', () => {

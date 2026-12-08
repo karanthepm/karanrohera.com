@@ -1,7 +1,8 @@
 import {
-  PROGRAMS, PROGRAM_ORDER, PLACE, IP_BASE, FALLBACK_PHONES, INTEREST_FORM_URL,
+  PROGRAMS, PROGRAM_ORDER, PLACE, IP_BASE, FALLBACK_PHONES,
   PROGRAMS_CSV_URL, SETTINGS_CSV_URL, INTUITION_CSV_URL,
 } from './config.js';
+import { interestUrl } from './interest.js';
 import { datesText, addDays, todayInIndia, isIsoDate } from './dates.js';
 import { fetchRows } from './csv.js';
 import { toProgramBatches, toSettings, nextFor } from './programs.js';
@@ -53,12 +54,14 @@ export function featuredIntuition(rows, today) {
 
 // ---- Model: pure, no DOM ----
 
+// intuitionRows === null means the Intuition tab was unreachable: coming-soon line, no interest box.
 function intuitionTile(intuitionRows, today) {
   const tile = { key: 'intuition', name: 'Intuition Process', forLine: 'Kids and teens, 5–18', href: IP_BASE };
+  if (intuitionRows === null) return { ...tile, emptyText: COMING_SOON };
   const featured = featuredIntuition(intuitionRows, today);
   // The cover drops a batch after its last day, like the adult tiles (/aol/ip's own pages keep the 15-day grace).
   const isOver = featured && isIsoDate(featured.lastDay) && today > featured.lastDay;
-  if (!featured || isOver) return { ...tile, emptyText: COMING_SOON };
+  if (!featured || isOver) return { ...tile, interest: interestModel(interestUrl('ip'), true) };
   return {
     ...tile,
     dates: featured.dates,
@@ -68,9 +71,11 @@ function intuitionTile(intuitionRows, today) {
   };
 }
 
+// batches === null means the Sheet was unreachable: hp and sahaj show the coming-soon line
+// (no interest box); youth keeps its interest box.
 function adultTile(key, batches, settings, today) {
   const program = PROGRAMS[key];
-  const { interestForm } = programSettings(key, settings);
+  const formUrl = interestUrl(key, programSettings(key, settings).interestForm);
   const tile = { key, name: program.name, forLine: program.coverFor, href: program.path };
   const next = nextFor(batches ?? [], key, today);
   if (next) {
@@ -79,9 +84,11 @@ function adultTile(key, batches, settings, today) {
     tile.slots = next.slots;
     tile.allLink = { text: program.allLink, href: program.path };
   } else if (!program.interest) {
-    tile.emptyText = COMING_SOON;
+    if (batches === null) tile.emptyText = COMING_SOON;
+    else tile.interest = interestModel(formUrl, true);
   }
-  if (program.interest) tile.interest = interestModel(interestForm, !next);
+  // youth: primary box when empty, the secondary "Can't make these dates?" box under its batch.
+  if (program.interest) tile.interest = interestModel(formUrl, !next);
   return tile;
 }
 

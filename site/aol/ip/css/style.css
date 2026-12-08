@@ -63,6 +63,8 @@ body {
 .meta { margin: 4px 0; font-weight: 600; }
 .dates { color: var(--accent); }
 .loading, .fallback { margin: 24px 0; font-weight: 600; }
+.interest { display: flex; justify-content: center; margin: -8px 0 24px; }
+.interest .btn { flex: 0 1 260px; }
 
 .card {
   background: #FFFFFF;

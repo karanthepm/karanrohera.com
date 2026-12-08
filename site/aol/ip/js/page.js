@@ -2,11 +2,14 @@ import { SHEET_CSV_URL } from './settings.js';
 import { toConfig } from './sheet.js';
 import { loadBatches, resolveBatch, featuredBatch, batchFromPath, todayInIndia } from './batches.js';
 import { renderDecor } from './decor.js';
+import { interestUrl } from '../../shared/js/interest.js';
 
 const FALLBACK_MESSAGE = 'Program details are being updated. Please call the teacher.';
 const ENDED_MESSAGE = 'This program has ended.';
 const UNKNOWN_MESSAGE = "We couldn't find this program. Please check the link or call the teacher.";
 const NONE_MESSAGE = 'New programs coming soon.';
+// On the none / unknown / ended pages; never on the fallback (Sheet unreachable) page.
+const INTEREST = { url: interestUrl('ip'), button: 'Register your interest' };
 
 const CARDS = [
   {
@@ -89,11 +92,13 @@ export function resolvePageModel(batches, asked, today) {
   let batch;
   if (!asked) {
     batch = featuredBatch(batches, today);
-    if (!batch) return { kind: 'none', message: NONE_MESSAGE, phones: [] };
+    if (!batch) return { kind: 'none', message: NONE_MESSAGE, phones: [], interest: { ...INTEREST } };
   } else {
     const found = resolveBatch(batches, asked, today);
-    if (found.status === 'unknown') return { kind: 'unknown', message: UNKNOWN_MESSAGE, phones: [] };
-    if (found.status === 'ended') return { kind: 'ended', message: ENDED_MESSAGE, phones: phonesOf(found.batch) };
+    if (found.status === 'unknown') return { kind: 'unknown', message: UNKNOWN_MESSAGE, phones: [], interest: { ...INTEREST } };
+    if (found.status === 'ended') {
+      return { kind: 'ended', message: ENDED_MESSAGE, phones: phonesOf(found.batch), interest: { ...INTEREST } };
+    }
     batch = found.batch;
   }
 
@@ -113,6 +118,15 @@ export function renderPage(model, root) {
   root.replaceChildren();
   if (model.fallback || (model.kind && model.kind !== 'batch')) {
     root.append(el('p', 'fallback', model.message));
+    if (model.interest) {
+      const box = el('div', 'interest');
+      const link = el('a', 'btn primary', model.interest.button);
+      link.href = model.interest.url;
+      link.target = '_blank';
+      link.rel = 'noopener';
+      box.append(link);
+      root.append(box);
+    }
     // An ended batch shows its own teachers' numbers; every other empty state uses the fixed numbers.
     if (model.phones?.length) root.append(phonesFooter(model.phones, '', 'Call '));
     else document.getElementById('fallback-contact')?.removeAttribute('hidden');

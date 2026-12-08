@@ -102,6 +102,7 @@ test('config without phone 1 or season title falls back so parents still get the
 // ---- Version 1.1: one batch per page ----
 import { resolvePageModel } from '../../site/aol/ip/js/page.js';
 import { toBatches, batchFromPath } from '../../site/aol/ip/js/batches.js';
+import { interestUrl } from '../../site/aol/shared/js/interest.js';
 
 const v11Text = readFileSync(new URL('../../site/aol/ip/sample/sample-data-v1.1.csv', import.meta.url), 'utf8');
 const v11 = () => toBatches(parseCsv(v11Text));
@@ -156,6 +157,15 @@ test('null batches → fallback', () => {
   const model = resolvePageModel(null, asked('batch=winter-rohini'), TODAY);
   assert.equal(model.kind, 'fallback');
   assert.equal(model.fallback, true);
+  assert.equal(model.interest, undefined, 'Sheet unreachable: no interest button');
+});
+
+test('none, unknown and ended pages carry the pre-filled Register your interest link', () => {
+  const interest = { url: interestUrl('ip'), button: 'Register your interest' };
+  assert.deepEqual(resolvePageModel(v11(), asked(), '2027-01-19').interest, interest, 'none');
+  assert.deepEqual(resolvePageModel(v11(), asked('batch=winter-rohni'), TODAY).interest, interest, 'unknown');
+  assert.deepEqual(resolvePageModel(v11(), asked('batch=summer-old'), TODAY).interest, interest, 'ended');
+  assert.equal(resolvePageModel(v11(), asked(), TODAY).interest, undefined, 'batch');
 });
 
 test('a running batch with no phone 1 falls back like v1', () => {

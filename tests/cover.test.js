@@ -1,8 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { toProgramBatches } from '../site/aol/shared/js/programs.js';
-import { FALLBACK_PHONES, INTEREST_FORM_URL, IP_BASE } from '../site/aol/shared/js/config.js';
+import { FALLBACK_PHONES, IP_BASE } from '../site/aol/shared/js/config.js';
 import { featuredIntuition, buildCoverModel } from '../site/aol/shared/js/cover.js';
+import { interestUrl } from '../site/aol/shared/js/interest.js';
 
 const IHEAD = ['batch', 'show_on_main', 'ended', 'last_day', 'created_at', 'dates', 'venue'];
 const irow = (o = {}) => {
@@ -51,20 +52,23 @@ test('intuition tile links to the featured batch', () => {
   assert.deepEqual(t.button, { text: 'See timings & register', href: '/aol/ip/winter-rohini' });
 });
 
-test('intuition: ended or past grace → coming soon', () => {
-  assert.equal(tile(buildCoverModel(intuition(irow({ ended: 'TRUE' })), [], {}, TODAY), 'intuition').emptyText, 'New dates coming soon.');
+test('intuition: ended or past grace → Register your interest', () => {
+  const ended = tile(buildCoverModel(intuition(irow({ ended: 'TRUE' })), [], {}, TODAY), 'intuition');
+  assert.equal(ended.emptyText, undefined);
+  assert.equal(ended.interest.primary, true);
   // last_day 2027-01-03 + 15 = 2027-01-18
   assert.equal(featuredIntuition(intuition(irow()), '2027-01-18').batch, 'winter-rohini');
   assert.equal(featuredIntuition(intuition(irow()), '2027-01-19'), null);
   assert.equal(featuredIntuition(intuition(irow({ show_on_main: '' })), TODAY), null);
 });
 
-test('intuition tile: shown on its last day, coming soon the day after (no grace on the cover)', () => {
+test('intuition tile: shown on its last day, interest the day after (no grace on the cover)', () => {
   const onLastDay = tile(buildCoverModel(intuition(irow()), [], {}, '2027-01-03'), 'intuition');
   assert.equal(onLastDay.dates, '31st Dec 2026 to 3rd Jan 2027');
   assert.equal(onLastDay.emptyText, undefined);
   const dayAfter = tile(buildCoverModel(intuition(irow({ last_day: '2027-01-02' })), [], {}, '2027-01-03'), 'intuition');
-  assert.equal(dayAfter.emptyText, 'New dates coming soon.');
+  assert.equal(dayAfter.emptyText, undefined);
+  assert.equal(dayAfter.interest.url, interestUrl('ip'));
   assert.equal(dayAfter.button, undefined);
   // A blank last day never ends by itself (ip's rule), so the tile stays.
   assert.ok(tile(buildCoverModel(intuition(irow({ last_day: '' })), [], {}, '2030-01-01'), 'intuition').button);
@@ -97,12 +101,40 @@ test('hp tile shows only the next batch with its slot buttons', () => {
   assert.equal(t.emptyText, undefined);
 });
 
-test('sahaj with nothing upcoming → coming soon', () => {
+test('sahaj with nothing upcoming → Register your interest', () => {
   const b = batches(prow({ program: 'sahaj', last_day: '2026-12-01', first_day: '2026-11-29' }));
   const t = tile(buildCoverModel(null, b, {}, TODAY), 'sahaj');
-  assert.equal(t.emptyText, 'New dates coming soon.');
+  assert.equal(t.emptyText, undefined);
   assert.equal(t.slots, undefined);
-  assert.equal(t.interest, undefined);
+  assert.equal(t.interest.primary, true);
+  assert.equal(t.interest.url, interestUrl('sahaj'));
+});
+
+test('no upcoming batch → hp, sahaj and Intuition tiles get the primary interest box, pre-filled', () => {
+  const m = buildCoverModel(intuition(), [], {}, TODAY);
+  for (const [key, program] of [['intuition', 'ip'], ['hp', 'hp'], ['sahaj', 'sahaj']]) {
+    const t = tile(m, key);
+    assert.equal(t.interest.primary, true, key);
+    assert.equal(t.interest.url, interestUrl(program), key);
+    assert.equal(t.interest.text, 'New dates coming soon.', key);
+    assert.equal(t.interest.button, 'Register your interest', key);
+    assert.equal(t.emptyText, undefined, key);
+  }
+});
+
+test('a Settings interest_form override is used as-is on the cover', () => {
+  const t = tile(buildCoverModel(intuition(), [], { hp: { forLine: '', interestForm: 'https://forms.gle/x' } }, TODAY), 'hp');
+  assert.equal(t.interest.url, 'https://forms.gle/x');
+});
+
+test('Sheet unreachable → coming soon, no interest, as before', () => {
+  const m = buildCoverModel(null, null, {}, TODAY);
+  for (const key of ['intuition', 'hp', 'sahaj']) {
+    assert.equal(tile(m, key).emptyText, 'New dates coming soon.', key);
+    assert.equal(tile(m, key).interest, undefined, key);
+  }
+  // Youth keeps what it showed before: the primary interest box.
+  assert.equal(tile(m, 'youth').interest.primary, true);
 });
 
 test('youth empty → interest primary', () => {
@@ -110,7 +142,7 @@ test('youth empty → interest primary', () => {
   assert.equal(t.interest.primary, true);
   assert.equal(t.interest.text, 'New dates coming soon.');
   assert.equal(t.interest.button, 'Register your interest');
-  assert.equal(t.interest.url, INTEREST_FORM_URL);
+  assert.equal(t.interest.url, interestUrl('youth'));
   assert.equal(t.emptyText, undefined);
 });
 
@@ -127,12 +159,16 @@ test('intuition CSV fails → only that tile is coming soon', () => {
   const b = batches(prow());
   const m = buildCoverModel(null, b, {}, TODAY);
   assert.equal(tile(m, 'intuition').emptyText, 'New dates coming soon.');
+  assert.equal(tile(m, 'intuition').interest, undefined);
   assert.equal(tile(m, 'hp').dates, '24th to 27th December 2026');
 });
 
 test('programs CSV fails → adult tiles coming soon, intuition unaffected', () => {
   const m = buildCoverModel(intuition(irow()), null, {}, TODAY);
   assert.equal(tile(m, 'hp').emptyText, 'New dates coming soon.');
+  assert.equal(tile(m, 'hp').interest, undefined);
+  assert.equal(tile(m, 'sahaj').emptyText, 'New dates coming soon.');
+  assert.equal(tile(m, 'sahaj').interest, undefined);
   assert.equal(tile(m, 'intuition').button.text, 'See timings & register');
 });
 
