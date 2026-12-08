@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { INTEREST_FORM_URL, INTEREST_ENTRY, INTEREST_CHOICES } from '../site/aol/shared/js/config.js';
+import { INTEREST_FORM_URL, INTEREST_ENTRY, INTEREST_CHOICES, PROGRAM_ORDER } from '../site/aol/shared/js/config.js';
 import { interestUrl } from '../site/aol/shared/js/interest.js';
 
 test('the form question and its four choices', () => {
@@ -22,4 +22,11 @@ test('interestUrl uses a Settings override as-is; a blank override is ignored', 
   assert.equal(interestUrl('hp', 'https://forms.gle/x'), 'https://forms.gle/x');
   assert.equal(interestUrl('hp', '   '), interestUrl('hp'));
   assert.equal(interestUrl('hp', ''), interestUrl('hp'));
+});
+
+test("INTEREST_CHOICES covers 'ip' and every program on the page", () => {
+  for (const key of ['ip', ...PROGRAM_ORDER]) {
+    assert.equal(typeof INTEREST_CHOICES[key], 'string', `${key} has a form choice`);
+    assert.notEqual(INTEREST_CHOICES[key].trim(), '', `${key} choice is not blank`);
+  }
 });

@@ -118,6 +118,23 @@ export function ipEditRequest(loaded, oldName, newName, values) {
   return body;
 }
 
+// Save-script Version 4 (the rollback) ignores newName and still replies ok, so a rename counts only
+// when the reply names the new batch. A body without newName has nothing to confirm.
+// Twin of renameConfirmed in site/aol/shared/js/update.js (kept apart on purpose).
+export function renameConfirmedIp(body, reply) {
+  return !body.newName || reply.batch === body.newName;
+}
+
+export const RENAME_NOT_APPLIED_IP = 'The link name was not changed — the save script is out of date. '
+  + 'Your other changes may have been saved; reload to check.';
+
+// The link-name step's error. Editing and keeping the batch's own name is not checked at all
+// (as the adult update page); any other name is, and a new name must not be used by a running batch.
+export function nameStepError(name, { isNew, oldName }, batches, today) {
+  if (!isNew && name === oldName) return null;
+  return nameError(name, batches, today, { isNew: true });
+}
+
 // Shown on the page (never a browser dialog) before a rename is saved.
 export function renameWarningIp(oldName) {
   return `The old link ${SITE_BASE}/${oldName} will stop working. `
@@ -667,8 +684,7 @@ export async function startWizard(root) {
     const update = () => {
       const name = normaliseName(input.value);
       flow.values.batch = name;
-      // Editing: keeping the batch's own name is fine; only a new name must be free.
-      const error = nameError(name, state.batches, today, { isNew: flow.isNew || name !== flow.name });
+      const error = nameStepError(name, { isNew: flow.isNew, oldName: flow.name }, state.batches, today);
       preview.textContent = name ? `Link: ${SITE_BASE}/${name}` : '';
       problem.textContent = name ? error ?? '' : '';
       next.disabled = Boolean(error);
@@ -801,7 +817,7 @@ export async function startWizard(root) {
       status.textContent = reply.error;
       return;
     }
-    await renderSaved(flow, body);
+    await renderSaved(flow, body, reply);
   }
 
   // ---- Rename warning, on the page ----
@@ -819,7 +835,11 @@ export async function startWizard(root) {
         renderReview(reply.error);
         return;
       }
-      await renderSaved(flow, body);
+      if (!renameConfirmedIp(body, reply)) {
+        renderReview(RENAME_NOT_APPLIED_IP);
+        return;
+      }
+      await renderSaved(flow, body, reply);
     });
     const cancel = button('Cancel', 'outline', () => renderReview());
     const actions = el('div', 'actions');
@@ -829,10 +849,10 @@ export async function startWizard(root) {
     show(stepHeader(flow, `Rename “${flow.name}” to “${body.newName}”?`), panel);
   }
 
-  // body = what was saved: a create, or an update that may rename (newName).
-  async function renderSaved(flow, body) {
+  // body = what was saved: a create, or an update that may rename (newName, confirmed by reply.batch).
+  async function renderSaved(flow, body, reply) {
     const renamed = Boolean(body.newName);
-    const name = flow.isNew ? body.values.batch : body.newName ?? body.batch;
+    const name = flow.isNew ? body.values.batch : renamed ? reply.batch : body.batch;
     if (renamed) rememberRename(body.batch, name, cleanValues(flow.values));
     else writeRecentSave(name, body.values, { full: flow.isNew });
     const problem = await refresh();

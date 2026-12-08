@@ -311,3 +311,31 @@ test("mock script's update renames a running batch, and refuses a taken name wri
   const sameName = await send(programsBody('p', 'update', { program: 'sahaj', batch: 'hp-name', newName: 'hp-name', values: {} }));
   assert.deepEqual(sameName, { ok: true, changed: true, batch: 'hp-name' });
 });
+
+// ---- A rename must be confirmed by the script's reply (Version 4 ignores newName) ----
+import { renameConfirmed, RENAME_NOT_APPLIED, withRenamedRow } from '../site/aol/shared/js/update.js';
+
+test('renameConfirmed: only a reply naming the new batch confirms a rename', () => {
+  const body = editRequest('sahaj', LOADED, 'new-name', { ...VALID });
+  assert.equal(renameConfirmed(body, { ok: true, changed: true, batch: 'new-name' }), true);
+  assert.equal(renameConfirmed(body, { ok: true, changed: true }), false, 'Version 4: ok without batch');
+  assert.equal(renameConfirmed(body, { ok: true, changed: true, batch: 'test-rename' }), false, 'ok with another batch');
+  const plain = editRequest('sahaj', LOADED, 'test-rename', { ...VALID, venue: 'New place' });
+  assert.equal(renameConfirmed(plain, { ok: true, changed: true }), true, 'no newName: nothing to confirm');
+});
+
+test('RENAME_NOT_APPLIED is the exact sentence', () => {
+  assert.equal(RENAME_NOT_APPLIED,
+    'The link name was not changed — the save script is out of date. Your other changes may have been saved; reload to check.');
+});
+
+test('withRenamedRow renames only the loaded row, leaving an ended batch of the same name alone', () => {
+  const loaded = row('sahaj', 'test-rename');
+  const endedTwin = row('sahaj', 'test-rename', { ended: '2026-12-02' });
+  const other = row('hp', 'test-rename');
+  const rows = [endedTwin, loaded, other];
+  const after = withRenamedRow(rows, loaded, 'new-name');
+  assert.deepEqual(after.map((r) => r.batch), ['test-rename', 'new-name', 'test-rename']);
+  assert.equal(after[0], endedTwin);
+  assert.equal(loaded.batch, 'test-rename', 'the original row is not changed');
+});

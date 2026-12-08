@@ -136,6 +136,20 @@ export function editRequest(programKey, loaded, name, values) {
   return body;
 }
 
+// Save-script Version 4 (the rollback) ignores newName and still replies ok, so a rename counts only
+// when the reply names the new batch. A body without newName has nothing to confirm.
+export function renameConfirmed(body, reply) {
+  return !body.newName || reply.batch === body.newName;
+}
+
+export const RENAME_NOT_APPLIED = 'The link name was not changed — the save script is out of date. '
+  + 'Your other changes may have been saved; reload to check.';
+
+// rows after a confirmed rename of the loaded row (and only it: an ended batch may share the old name).
+export function withRenamedRow(rows, loaded, newName) {
+  return rows.map((r) => (r === loaded ? { ...r, batch: newName } : r));
+}
+
 // Shown on the page (never a browser dialog) before a rename is saved.
 export function renameWarning(programKey, oldName) {
   return `The old link ${batchLink(programKey, oldName)} will stop working. `
@@ -521,8 +535,15 @@ export async function startUpdate(root) {
         backToForm(reply.error);
         return;
       }
+      if (!renameConfirmed(body, reply)) {
+        backToForm(RENAME_NOT_APPLIED);
+        return;
+      }
+      // If the refresh fails, the card and WhatsApp message still use the new name, not the dead one.
+      state.rows = withRenamedRow(state.rows, batch, reply.batch);
       const problem = await refresh();
-      renderProgram(key, problem ? { text: problem, kind: 'error' } : { text: `Saved. ${SAVED_NOTE}`, kind: 'ok' });
+      renderProgram(key, problem ? { text: problem, kind: 'error' }
+        : { text: 'Renamed. The new link works for parents in about 5 minutes.', kind: 'ok' });
     });
     const cancel = button('Cancel', 'outline', () => backToForm(null));
     const actions = el('div', 'actions');

@@ -364,3 +364,31 @@ test('rememberRename: the recent save moves to the new name, so the share page f
     globalThis.localStorage = saved;
   }
 });
+
+// ---- A rename must be confirmed by the script's reply (Version 4 ignores newName) ----
+import { renameConfirmedIp, RENAME_NOT_APPLIED_IP, nameStepError } from '../../site/aol/ip/js/wizard.js';
+
+test('renameConfirmedIp: only a reply naming the new batch confirms a rename', () => {
+  const body = ipEditRequest(LOADED, 'winter-rohini', 'winter-pitampura', { ...LOADED, batch: 'winter-pitampura' });
+  assert.equal(renameConfirmedIp(body, { ok: true, batch: 'winter-pitampura' }), true);
+  assert.equal(renameConfirmedIp(body, { ok: true }), false, 'Version 4: ok without batch');
+  assert.equal(renameConfirmedIp(body, { ok: true, batch: 'winter-rohini' }), false, 'ok with another batch');
+  const plain = ipEditRequest(LOADED, 'winter-rohini', 'winter-rohini', { ...LOADED, venue: 'New place' });
+  assert.equal(renameConfirmedIp(plain, { ok: true }), true, 'no newName: nothing to confirm');
+});
+
+test('RENAME_NOT_APPLIED_IP is the exact sentence', () => {
+  assert.equal(RENAME_NOT_APPLIED_IP,
+    'The link name was not changed — the save script is out of date. Your other changes may have been saved; reload to check.');
+});
+
+test('nameStepError: editing with the unchanged name skips the check; anything else is checked', () => {
+  const batches = rowsToBatches(v11Rows());
+  const today = '2026-12-07';
+  const editing = { isNew: false, oldName: 'aol' };
+  assert.equal(nameStepError('aol', editing, batches, today), null, 'own name, even a now-reserved one');
+  assert.match(nameStepError('winter-rohini-2', { isNew: false, oldName: 'winter-rohini' }, batches, today), /already used/);
+  assert.match(nameStepError('aol', { isNew: false, oldName: 'winter-rohini' }, batches, today), /used by the website itself/);
+  assert.match(nameStepError('winter-rohini', { isNew: true, oldName: '' }, batches, today), /already used/);
+  assert.equal(nameStepError('', { isNew: true, oldName: '' }, batches, today), 'Please type a link name.');
+});
