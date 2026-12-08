@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   toProgramBatches, toSettings, isUpcoming, upcomingFor, nextFor, resolveProgramBatch, rowToBatch, batchParam,
-} from '../shared/js/programs.js';
+} from '../site/shared/js/programs.js';
 
 const HEADER = ['program', 'batch', 'ended', 'first_day', 'last_day', 'created_at', 'teachers', 'venue', 'maps_link',
   'slot1_label', 'slot1_time', 'slot1_link', 'slot2_label', 'slot2_time', 'slot2_link', 'phone_1', 'phone_2'];

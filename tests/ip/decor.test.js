@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { decorFor, DECOR } from '../js/decor.js';
-import { SEASONS } from '../js/settings.js';
+import { decorFor, DECOR } from '../../site/ip/js/decor.js';
+import { SEASONS } from '../../site/ip/js/settings.js';
 
 test('every season has decorations on both sides', () => {
   for (const season of SEASONS) {
@@ -22,7 +22,7 @@ test('decorations spread from top to bottom of the page', () => {
 
 test('each item points at a symbol in its season sprite file', () => {
   const item = decorFor('Christmas')[0];
-  assert.match(item.href, /^assets\/decor\/christmas\.svg#[a-z-]+$/);
+  assert.match(item.href, /^\/ip\/assets\/decor\/christmas\.svg#[a-z-]+$/);
 });
 
 test('season names are case-insensitive and unknown falls back to Winter', () => {

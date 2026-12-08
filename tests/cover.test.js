@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { toProgramBatches } from '../shared/js/programs.js';
-import { FALLBACK_PHONES, INTEREST_FORM_URL, IP_BASE } from '../shared/js/config.js';
-import { featuredIntuition, buildCoverModel } from '../shared/js/cover.js';
+import { toProgramBatches } from '../site/shared/js/programs.js';
+import { FALLBACK_PHONES, INTEREST_FORM_URL, IP_BASE } from '../site/shared/js/config.js';
+import { featuredIntuition, buildCoverModel } from '../site/shared/js/cover.js';
 
 const IHEAD = ['batch', 'show_on_main', 'ended', 'last_day', 'created_at', 'dates', 'venue'];
 const irow = (o = {}) => {

@@ -59,7 +59,7 @@ const LABELS = {
   phone_1: 'Phone 1',
 };
 
-const SAMPLES = { sample: 'sample-data.csv', sample11: 'sample-data-v1.1.csv' };
+const SAMPLES = { sample: '/ip/sample-data.csv', sample11: '/ip/sample-data-v1.1.csv' };
 
 const STATUS_TEXT = {
   ended: 'This batch has ended, so there is no message to send.',

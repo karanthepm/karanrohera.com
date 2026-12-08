@@ -161,7 +161,7 @@ function phonesFooter(phones, teachers, lead = '') {
   return contact;
 }
 
-const SAMPLES = { sample: 'sample-data.csv', sample11: 'sample-data-v1.1.csv' };
+const SAMPLES = { sample: '/ip/sample-data.csv', sample11: '/ip/sample-data-v1.1.csv' };
 
 // Browser entry. ?batch=<name> picks the batch. Previews: ?data=sample|sample11 reads a sample file;
 // ?season=<name> previews a look; ?today=YYYY-MM-DD (sample data only) previews another day.

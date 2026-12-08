@@ -123,7 +123,7 @@ function seasonKey(season) {
 
 export function decorFor(season) {
   const key = seasonKey(season);
-  return DECOR[key].map((item) => ({ ...item, href: `assets/decor/${key.toLowerCase()}.svg#${item.symbol}` }));
+  return DECOR[key].map((item) => ({ ...item, href: `/ip/assets/decor/${key.toLowerCase()}.svg#${item.symbol}` }));
 }
 
 const SVG_NS = 'http://www.w3.org/2000/svg';

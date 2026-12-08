@@ -1,14 +1,14 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { parseCsv } from '../js/sheet.js';
+import { parseCsv } from '../../site/ip/js/sheet.js';
 import {
   toBatches, todayInIndia, isRunning, resolveBatch, featuredBatch,
   normaliseName, nameError, canReopen, loadBatches,
-} from '../js/batches.js';
+} from '../../site/ip/js/batches.js';
 
-const legacyText = readFileSync(new URL('../sample-data.csv', import.meta.url), 'utf8');
-const rowsText = readFileSync(new URL('../sample-data-v1.1.csv', import.meta.url), 'utf8');
+const legacyText = readFileSync(new URL('../../site/ip/sample-data.csv', import.meta.url), 'utf8');
+const rowsText = readFileSync(new URL('../../site/ip/sample-data-v1.1.csv', import.meta.url), 'utf8');
 const sample = () => toBatches(parseCsv(rowsText));
 
 function batch(fields) {

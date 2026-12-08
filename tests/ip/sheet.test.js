@@ -1,10 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { parseCsv, toConfig, loadConfig } from '../js/sheet.js';
-import { FIELDS } from '../js/settings.js';
+import { parseCsv, toConfig, loadConfig } from '../../site/ip/js/sheet.js';
+import { FIELDS } from '../../site/ip/js/settings.js';
 
-const sampleText = readFileSync(new URL('../sample-data.csv', import.meta.url), 'utf8');
+const sampleText = readFileSync(new URL('../../site/ip/sample-data.csv', import.meta.url), 'utf8');
 
 function rowsWith(overrides = {}) {
   const rows = parseCsv(sampleText);

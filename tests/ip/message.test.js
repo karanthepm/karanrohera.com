@@ -1,11 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { parseCsv, toConfig } from '../js/sheet.js';
-import { buildMessage, missingForMessage, whatsappUrl, pickShareBatch } from '../js/message.js';
-import { toBatches } from '../js/batches.js';
+import { parseCsv, toConfig } from '../../site/ip/js/sheet.js';
+import { buildMessage, missingForMessage, whatsappUrl, pickShareBatch } from '../../site/ip/js/message.js';
+import { toBatches } from '../../site/ip/js/batches.js';
 
-const sampleText = readFileSync(new URL('../sample-data.csv', import.meta.url), 'utf8');
+const sampleText = readFileSync(new URL('../../site/ip/sample-data.csv', import.meta.url), 'utf8');
 
 // A batch (v1.1): the old one-batch sample reads as winter-rohini.
 function configWith(overrides = {}) {
@@ -64,7 +64,7 @@ test('whatsappUrl encodes newlines and emojis', () => {
   assert.equal(decodeURIComponent(url.slice('https://wa.me/?text='.length)), text);
 });
 
-const v11 = () => toBatches(parseCsv(readFileSync(new URL('../sample-data-v1.1.csv', import.meta.url), 'utf8')));
+const v11 = () => toBatches(parseCsv(readFileSync(new URL('../../site/ip/sample-data-v1.1.csv', import.meta.url), 'utf8')));
 
 test('second batch message uses its own link and dates', () => {
   const second = v11().find((b) => b.batch === 'winter-rohini-2');

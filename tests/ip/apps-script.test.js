@@ -4,9 +4,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
-import { BATCH_COLUMNS } from '../js/settings.js';
+import { BATCH_COLUMNS } from '../../site/ip/js/settings.js';
 
-const CODE = readFileSync(new URL('../apps-script/Code.gs', import.meta.url), 'utf8');
+const CODE = readFileSync(new URL('../../apps-script/Code.gs', import.meta.url), 'utf8');
 const PASSCODE = 'test-passcode';
 
 function fakeSheet(grid) {

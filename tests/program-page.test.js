@@ -1,11 +1,11 @@
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
-import { toProgramBatches } from '../shared/js/programs.js';
-import { FALLBACK_PHONES, INTEREST_FORM_URL, PROGRAMS } from '../shared/js/config.js';
+import { toProgramBatches } from '../site/shared/js/programs.js';
+import { FALLBACK_PHONES, INTEREST_FORM_URL, PROGRAMS } from '../site/shared/js/config.js';
 import {
   programSettings, mapsUrl, buildListModel, buildBatchModel, pageModel, safeHref,
-} from '../shared/js/program-page.js';
+} from '../site/shared/js/program-page.js';
 
 const HEADER = ['program', 'batch', 'ended', 'first_day', 'last_day', 'created_at', 'teachers', 'venue', 'maps_link',
   'slot1_label', 'slot1_time', 'slot1_link', 'slot2_label', 'slot2_time', 'slot2_link', 'phone_1', 'phone_2'];
@@ -159,7 +159,7 @@ test('safeHref blocks other schemes and protocol-relative links', () => {
 });
 
 test('public pages have a meta description; share and update pages do not', () => {
-  const html = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
+  const html = (path) => readFileSync(new URL(`../site/${path}`, import.meta.url), 'utf8');
   const names = { hp: PROGRAMS.hp.name, ssp: PROGRAMS.ssp.name, yesplus: PROGRAMS.yesplus.name };
   for (const [dir, name] of Object.entries(names)) {
     const match = html(`${dir}/index.html`).match(/<meta name="description" content="([^"]+)">/);

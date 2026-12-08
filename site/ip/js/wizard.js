@@ -352,7 +352,7 @@ function remember(passcode, keep) {
   }
 }
 
-const SAMPLE_ROWS_URL = 'sample-data-v1.1.csv';
+const SAMPLE_ROWS_URL = '/ip/sample-data-v1.1.csv';
 
 // Browser entry. Dev preview only (not linked anywhere): ?data=sample11&mock=1 uses a pretend
 // save script over the sample file; add &today=YYYY-MM-DD to preview another day.
@@ -373,8 +373,8 @@ export async function startWizard(root) {
 
   const state = { passcode: '', batches: [], showEnded: false, notice: null, flow: null };
   const api = (body) => send({ passcode: state.passcode, ...body });
-  const pageLink = (name) => `./?batch=${encodeURIComponent(name)}${pagesQuery}`;
-  const shareLink = (name) => `share.html?batch=${encodeURIComponent(name)}${pagesQuery}`;
+  const pageLink = (name) => `/ip/?batch=${encodeURIComponent(name)}${pagesQuery}`;
+  const shareLink = (name) => `/ip/share.html?batch=${encodeURIComponent(name)}${pagesQuery}`;
 
   async function refresh() {
     const reply = await api({ action: 'list' });

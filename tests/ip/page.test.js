@@ -1,10 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { parseCsv, toConfig } from '../js/sheet.js';
-import { buildPageModel, toTel, isLink } from '../js/page.js';
+import { parseCsv, toConfig } from '../../site/ip/js/sheet.js';
+import { buildPageModel, toTel, isLink } from '../../site/ip/js/page.js';
 
-const sampleText = readFileSync(new URL('../sample-data.csv', import.meta.url), 'utf8');
+const sampleText = readFileSync(new URL('../../site/ip/sample-data.csv', import.meta.url), 'utf8');
 
 function configWith(overrides = {}) {
   const rows = parseCsv(sampleText).map((r) => (r[0] in overrides ? [r[0], r[1], overrides[r[0]]] : r));
@@ -100,10 +100,10 @@ test('config without phone 1 or season title falls back so parents still get the
 });
 
 // ---- Version 1.1: one batch per page ----
-import { resolvePageModel } from '../js/page.js';
-import { toBatches } from '../js/batches.js';
+import { resolvePageModel } from '../../site/ip/js/page.js';
+import { toBatches } from '../../site/ip/js/batches.js';
 
-const v11Text = readFileSync(new URL('../sample-data-v1.1.csv', import.meta.url), 'utf8');
+const v11Text = readFileSync(new URL('../../site/ip/sample-data-v1.1.csv', import.meta.url), 'utf8');
 const v11 = () => toBatches(parseCsv(v11Text));
 const params = (query = '') => new URLSearchParams(query);
 const TODAY = '2026-12-07';
