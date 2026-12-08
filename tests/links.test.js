@@ -1,56 +1,56 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, existsSync, statSync } from 'node:fs';
-import { batchFromLocation, toProgramBatches } from '../site/shared/js/programs.js';
-import { batchFromPath } from '../site/ip/js/batches.js';
-import { PROGRAM_ORDER } from '../site/shared/js/config.js';
-import { buildListModel } from '../site/shared/js/program-page.js';
-import { buildCoverModel } from '../site/shared/js/cover.js';
-import { batchLink } from '../site/shared/js/update.js';
+import { batchFromLocation, toProgramBatches } from '../site/aol/shared/js/programs.js';
+import { batchFromPath } from '../site/aol/ip/js/batches.js';
+import { PROGRAM_ORDER } from '../site/aol/shared/js/config.js';
+import { buildListModel } from '../site/aol/shared/js/program-page.js';
+import { buildCoverModel } from '../site/aol/shared/js/cover.js';
+import { batchLink } from '../site/aol/shared/js/update.js';
 
 const site = (path = '') => new URL(`../site/${path}`, import.meta.url);
 
 // ---- Reading the batch from the address ----
 
 test('batch from path', () => {
-  assert.equal(batchFromLocation('/hp/dec', '', '/hp/'), 'dec');
-  assert.equal(batchFromLocation('/hp/dec/', '', '/hp/'), 'dec');
-  assert.equal(batchFromLocation('/hp/Dec%20', '', '/hp/'), 'dec');
-  assert.equal(batchFromLocation('/hp/', '?batch=Jan', '/hp/'), 'jan');
-  assert.equal(batchFromLocation('/hp/', '', '/hp/'), null);
-  assert.equal(batchFromLocation('/hp/index.html', '', '/hp/'), null);
+  assert.equal(batchFromLocation('/aol/hp/dec', '', '/aol/hp/'), 'dec');
+  assert.equal(batchFromLocation('/aol/hp/dec/', '', '/aol/hp/'), 'dec');
+  assert.equal(batchFromLocation('/aol/hp/Dec%20', '', '/aol/hp/'), 'dec');
+  assert.equal(batchFromLocation('/aol/hp/', '?batch=Jan', '/aol/hp/'), 'jan');
+  assert.equal(batchFromLocation('/aol/hp/', '', '/aol/hp/'), null);
+  assert.equal(batchFromLocation('/aol/hp/index.html', '', '/aol/hp/'), null);
 });
 
 test('batch from path: spaces become dashes; previews keep working on a path link', () => {
-  assert.equal(batchFromLocation('/hp/Dec%20Rohini', '', '/hp/'), 'dec-rohini');
-  assert.equal(batchFromLocation('/hp/dec-rohini', '?data=sample', '/hp/'), 'dec-rohini');
-  assert.equal(batchFromLocation('/hp/index.html', '?batch=Jan', '/hp/'), 'jan');
-  assert.equal(batchFromLocation('/sahaj/dec', '', '/sahaj/'), 'dec');
+  assert.equal(batchFromLocation('/aol/hp/Dec%20Rohini', '', '/aol/hp/'), 'dec-rohini');
+  assert.equal(batchFromLocation('/aol/hp/dec-rohini', '?data=sample', '/aol/hp/'), 'dec-rohini');
+  assert.equal(batchFromLocation('/aol/hp/index.html', '?batch=Jan', '/aol/hp/'), 'jan');
+  assert.equal(batchFromLocation('/aol/sahaj/dec', '', '/aol/sahaj/'), 'dec');
 });
 
 test('batch from path: the share page reads ?batch=, never its own name', () => {
-  assert.equal(batchFromLocation('/hp/share', '?batch=Dec', '/hp/'), 'dec');
-  assert.equal(batchFromLocation('/hp/share.html', '?batch=Dec', '/hp/'), 'dec');
-  assert.equal(batchFromLocation('/hp/share', '', '/hp/'), null);
+  assert.equal(batchFromLocation('/aol/hp/share', '?batch=Dec', '/aol/hp/'), 'dec');
+  assert.equal(batchFromLocation('/aol/hp/share.html', '?batch=Dec', '/aol/hp/'), 'dec');
+  assert.equal(batchFromLocation('/aol/hp/share', '', '/aol/hp/'), null);
 });
 
 test('ip twin agrees', () => {
-  assert.equal(batchFromPath('/ip/dec', ''), 'dec');
-  assert.equal(batchFromPath('/ip/dec/', ''), 'dec');
-  assert.equal(batchFromPath('/ip/Dec%20', ''), 'dec');
-  assert.equal(batchFromPath('/ip/', '?batch=Jan'), 'jan');
-  assert.equal(batchFromPath('/ip/', ''), null);
-  assert.equal(batchFromPath('/ip/index.html', ''), null);
-  assert.equal(batchFromPath('/ip/Dec%20Rohini', ''), 'dec-rohini');
-  assert.equal(batchFromPath('/ip/winter-rohini', '?data=sample11'), 'winter-rohini');
-  assert.equal(batchFromPath('/ip/share', '?batch=Dec'), 'dec');
-  assert.equal(batchFromPath('/ip/share.html', '?batch=Dec'), 'dec');
-  assert.equal(batchFromPath('/ip/share', ''), null);
+  assert.equal(batchFromPath('/aol/ip/dec', ''), 'dec');
+  assert.equal(batchFromPath('/aol/ip/dec/', ''), 'dec');
+  assert.equal(batchFromPath('/aol/ip/Dec%20', ''), 'dec');
+  assert.equal(batchFromPath('/aol/ip/', '?batch=Jan'), 'jan');
+  assert.equal(batchFromPath('/aol/ip/', ''), null);
+  assert.equal(batchFromPath('/aol/ip/index.html', ''), null);
+  assert.equal(batchFromPath('/aol/ip/Dec%20Rohini', ''), 'dec-rohini');
+  assert.equal(batchFromPath('/aol/ip/winter-rohini', '?data=sample11'), 'winter-rohini');
+  assert.equal(batchFromPath('/aol/ip/share', '?batch=Dec'), 'dec');
+  assert.equal(batchFromPath('/aol/ip/share.html', '?batch=Dec'), 'dec');
+  assert.equal(batchFromPath('/aol/ip/share', ''), null);
 });
 
 // ---- Cloudflare rules ----
 
-const PROGRAM_DIRS = ['ip', ...PROGRAM_ORDER];
+const PROGRAM_DIRS = ['ip', ...PROGRAM_ORDER].map((p) => `aol/${p}`);
 const rules = readFileSync(site('_redirects'), 'utf8')
   .split('\n')
   .map((line) => line.trim())
@@ -132,9 +132,33 @@ test('_headers keeps the pages.dev copy out of search engines', () => {
   assert.deepEqual(lines, ['https://karanrohera.pages.dev/*', '  X-Robots-Tag: noindex']);
 });
 
-test('the ip samples live in a folder, not at the top of /ip', () => {
-  assert.ok(existsSync(site('ip/sample/sample-data.csv')));
-  assert.ok(existsSync(site('ip/sample/sample-data-v1.1.csv')));
+// ---- Every page lives under /aol ----
+
+const filesUnder = (dir) => readdirSync(site(dir), { withFileTypes: true }).flatMap((entry) => {
+  const path = `${dir}/${entry.name}`;
+  return entry.isDirectory() ? filesUnder(path) : [path];
+});
+
+test('no file under site/ points at a root path outside /aol', () => {
+  const code = filesUnder('aol').filter((f) => /\.(html|css|js)$/.test(f));
+  assert.ok(code.length > 0);
+  for (const file of code) {
+    const text = readFileSync(site(file), 'utf8');
+    assert.doesNotMatch(text, /["'(`]\/(shared|ip|hp|sahaj|youth|artofliving)\b/, file);
+  }
+});
+
+test('old top-level folders are gone', () => {
+  for (const dir of ['artofliving', 'ip', 'hp', 'sahaj', 'youth', 'shared']) {
+    assert.ok(!existsSync(site(dir)), `site/${dir} is gone`);
+  }
+  assert.ok(existsSync(site('aol/index.html')));
+  assert.ok(existsSync(site('aol/update.html')));
+});
+
+test('the ip samples live in a folder, not at the top of /aol/ip', () => {
+  assert.ok(existsSync(site('aol/ip/sample/sample-data.csv')));
+  assert.ok(existsSync(site('aol/ip/sample/sample-data-v1.1.csv')));
 });
 
 // ---- Link builders ----
@@ -144,19 +168,19 @@ const PHEAD = ['program', 'batch', 'ended', 'first_day', 'last_day', 'created_at
 const prow = (program, batch) => [program, batch, '', '2026-12-10', '2026-12-13', '2026-12-01T10:00:00Z', 'T', 'Hall', '',
   '', '6 PM', 'https://aolt.in/x', '', '', '', '9999999999', ''];
 
-test('detailsHref and the cover Intuition button use /<program>/<name>', () => {
+test('detailsHref and the cover Intuition button use /aol/<program>/<name>', () => {
   const batches = toProgramBatches([PHEAD, prow('hp', 'dec rohini'), prow('sahaj', 'dec')]);
-  assert.deepEqual(buildListModel('hp', batches, {}, '2026-12-08').cards.map((c) => c.detailsHref), ['/hp/dec%20rohini']);
-  assert.deepEqual(buildListModel('sahaj', batches, {}, '2026-12-08').cards.map((c) => c.detailsHref), ['/sahaj/dec']);
+  assert.deepEqual(buildListModel('hp', batches, {}, '2026-12-08').cards.map((c) => c.detailsHref), ['/aol/hp/dec%20rohini']);
+  assert.deepEqual(buildListModel('sahaj', batches, {}, '2026-12-08').cards.map((c) => c.detailsHref), ['/aol/sahaj/dec']);
   const IHEAD = ['batch', 'show_on_main', 'ended', 'last_day', 'created_at', 'dates', 'venue'];
   const intuition = [IHEAD, ['winter-rohini', 'TRUE', '', '2027-01-03', '2026-12-01T10:00:00Z', '31st Dec', 'Hall']];
   const tile = buildCoverModel(intuition, batches, {}, '2026-12-08').tiles[0];
-  assert.equal(tile.button.href, '/ip/winter-rohini');
+  assert.equal(tile.button.href, '/aol/ip/winter-rohini');
 });
 
 test('update page shows the full clean link for a name as it is typed', () => {
-  assert.equal(batchLink('hp', 'dec'), 'karanrohera.com/hp/dec');
-  assert.equal(batchLink('youth', ' jan-rohini '), 'karanrohera.com/youth/jan-rohini');
-  assert.equal(batchLink('hp', 'Dec Rohini'), 'karanrohera.com/hp/dec-rohini');
+  assert.equal(batchLink('hp', 'dec'), 'karanrohera.com/aol/hp/dec');
+  assert.equal(batchLink('youth', ' jan-rohini '), 'karanrohera.com/aol/youth/jan-rohini');
+  assert.equal(batchLink('hp', 'Dec Rohini'), 'karanrohera.com/aol/hp/dec-rohini');
   assert.equal(batchLink('sahaj', '  '), '');
 });

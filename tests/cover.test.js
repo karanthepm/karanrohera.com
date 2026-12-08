@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { toProgramBatches } from '../site/shared/js/programs.js';
-import { FALLBACK_PHONES, INTEREST_FORM_URL, IP_BASE } from '../site/shared/js/config.js';
-import { featuredIntuition, buildCoverModel } from '../site/shared/js/cover.js';
+import { toProgramBatches } from '../site/aol/shared/js/programs.js';
+import { FALLBACK_PHONES, INTEREST_FORM_URL, IP_BASE } from '../site/aol/shared/js/config.js';
+import { featuredIntuition, buildCoverModel } from '../site/aol/shared/js/cover.js';
 
 const IHEAD = ['batch', 'show_on_main', 'ended', 'last_day', 'created_at', 'dates', 'venue'];
 const irow = (o = {}) => {
@@ -47,8 +47,8 @@ test('intuition tile links to the featured batch', () => {
   assert.equal(t.dates, '31st Dec 2026 to 3rd Jan 2027');
   assert.equal(t.venue, 'Mandir Hall, Sector 9, Rohini');
   assert.equal(t.groups, '3 age groups');
-  assert.equal(IP_BASE, '/ip');
-  assert.deepEqual(t.button, { text: 'See timings & register', href: '/ip/winter-rohini' });
+  assert.equal(IP_BASE, '/aol/ip');
+  assert.deepEqual(t.button, { text: 'See timings & register', href: '/aol/ip/winter-rohini' });
 });
 
 test('intuition: ended or past grace → coming soon', () => {
@@ -74,7 +74,7 @@ test('intuition tile with blank dates still has its venue and button, not an emp
   const t = tile(buildCoverModel(intuition(irow({ dates: '' })), [], {}, TODAY), 'intuition');
   assert.equal(t.dates, '');
   assert.equal(t.venue, 'Mandir Hall, Sector 9, Rohini');
-  assert.deepEqual(t.button, { text: 'See timings & register', href: '/ip/winter-rohini' });
+  assert.deepEqual(t.button, { text: 'See timings & register', href: '/aol/ip/winter-rohini' });
   assert.equal(t.emptyText, undefined);
 });
 
@@ -93,7 +93,7 @@ test('hp tile shows only the next batch with its slot buttons', () => {
   assert.equal(t.dates, '24th to 27th December 2026');
   assert.equal(t.venue, 'D 10, Parvana Vihar');
   assert.deepEqual(t.slots.map((s) => [s.time, s.link]), [['6 – 9 AM', 'https://reg/1'], ['6 – 9 PM', 'https://reg/2']]);
-  assert.deepEqual(t.allLink, { text: 'All Happiness Programs', href: '/hp/' });
+  assert.deepEqual(t.allLink, { text: 'All Happiness Programs', href: '/aol/hp/' });
   assert.equal(t.emptyText, undefined);
 });
 
@@ -120,7 +120,7 @@ test('youth with dates → interest box below, not primary', () => {
   assert.equal(t.interest.primary, false);
   assert.equal(t.interest.title, "Can't make these dates?");
   assert.equal(t.interest.text, "Register your interest and we'll tell you about the next one.");
-  assert.deepEqual(t.allLink, { text: 'All YES!+ / HPY programs', href: '/youth/' });
+  assert.deepEqual(t.allLink, { text: 'All YES!+ / HPY programs', href: '/aol/youth/' });
 });
 
 test('intuition CSV fails → only that tile is coming soon', () => {

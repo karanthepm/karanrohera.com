@@ -1,11 +1,11 @@
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
-import { toProgramBatches } from '../site/shared/js/programs.js';
-import { FALLBACK_PHONES, INTEREST_FORM_URL, PROGRAMS } from '../site/shared/js/config.js';
+import { toProgramBatches } from '../site/aol/shared/js/programs.js';
+import { FALLBACK_PHONES, INTEREST_FORM_URL, PROGRAMS } from '../site/aol/shared/js/config.js';
 import {
   programSettings, mapsUrl, buildListModel, buildBatchModel, pageModel, safeHref,
-} from '../site/shared/js/program-page.js';
+} from '../site/aol/shared/js/program-page.js';
 
 const HEADER = ['program', 'batch', 'ended', 'first_day', 'last_day', 'created_at', 'teachers', 'venue', 'maps_link',
   'slot1_label', 'slot1_time', 'slot1_link', 'slot2_label', 'slot2_time', 'slot2_link', 'phone_1', 'phone_2'];
@@ -30,7 +30,7 @@ test('list: two upcoming hp batches, soonest first, sahaj batch not shown', () =
   );
   const m = buildListModel('hp', b, {}, TODAY);
   assert.equal(m.kind, 'list');
-  assert.deepEqual(m.cards.map((c) => c.detailsHref), ['/hp/dec', '/hp/jan']);
+  assert.deepEqual(m.cards.map((c) => c.detailsHref), ['/aol/hp/dec', '/aol/hp/jan']);
   assert.equal(m.cards[0].dates, '24th to 27th December 2026');
   assert.equal(m.cards[0].days, 'Thursday to Sunday');
   assert.equal(m.forLine, PROGRAMS.hp.forLine);
@@ -148,7 +148,7 @@ test('programSettings: Settings row overrides defaults; blank row keeps defaults
 test('safeHref keeps web links and site paths; a bare host gets https://', () => {
   assert.equal(safeHref('https://example.com/r'), 'https://example.com/r');
   assert.equal(safeHref('HTTP://example.com'), 'HTTP://example.com');
-  assert.equal(safeHref('/hp/?batch=dec'), '/hp/?batch=dec');
+  assert.equal(safeHref('/aol/hp/?batch=dec'), '/aol/hp/?batch=dec');
   assert.equal(safeHref('tiny.cc/x'), 'https://tiny.cc/x');
 });
 test('safeHref blocks other schemes and protocol-relative links', () => {
@@ -159,13 +159,13 @@ test('safeHref blocks other schemes and protocol-relative links', () => {
 });
 
 test('public pages have a meta description; share and update pages do not', () => {
-  const html = (path) => readFileSync(new URL(`../site/${path}`, import.meta.url), 'utf8');
+  const html = (path) => readFileSync(new URL(`../site/aol/${path}`, import.meta.url), 'utf8');
   const names = { hp: PROGRAMS.hp.name, sahaj: PROGRAMS.sahaj.name, youth: PROGRAMS.youth.name };
   for (const [dir, name] of Object.entries(names)) {
     const match = html(`${dir}/index.html`).match(/<meta name="description" content="([^"]+)">/);
     assert.ok(match && match[1].startsWith(`${name}`) && match[1].includes('Rohini, Delhi'), dir);
     assert.ok(!html(`${dir}/share.html`).includes('name="description"'), `${dir}/share.html`);
   }
-  assert.match(html('artofliving/index.html'), /<meta name="description" content="Upcoming Art of Living programs in Rohini, Delhi/);
-  assert.ok(!html('artofliving/update.html').includes('name="description"'));
+  assert.match(html('index.html'), /<meta name="description" content="Upcoming Art of Living programs in Rohini, Delhi/);
+  assert.ok(!html('update.html').includes('name="description"'));
 });

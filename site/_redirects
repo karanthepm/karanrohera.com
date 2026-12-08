@@ -1,6 +1,6 @@
 # Cloudflare Pages rules. 200 = serve the right-hand address's content at the address asked for
 # (a rewrite); 301 = send the browser to the right-hand address. First match wins. :name is one
-# path segment, so /hp/js/x.js or /ip/sample/x.csv never match.
+# path segment, so /aol/hp/js/x.js or /aol/ip/sample/x.csv never match.
 # Every real top-level file in a program folder other than index.html needs its own lines above
 # that folder's :name lines (tests/links.test.js checks this). A page needs three:
 # - the clean address rewrites to itself, and pretty URLs then serve <f>.html. Do not rewrite to
@@ -9,29 +9,29 @@
 # - the old .html address is one segment too, so without its own 301 it would fall into :name;
 # - the address with a trailing slash would fall into :name/, so it gets a 301 to the clean one.
 
-/ip/share          /ip/share          200
-/ip/share.html     /ip/share          301
-/ip/share/         /ip/share          301
-/ip/update         /ip/update         200
-/ip/update.html    /ip/update         301
-/ip/update/        /ip/update         301
-/ip/:name          /ip/               200
-/ip/:name/         /ip/               200
+/aol/ip/share          /aol/ip/share          200
+/aol/ip/share.html     /aol/ip/share          301
+/aol/ip/share/         /aol/ip/share          301
+/aol/ip/update         /aol/ip/update         200
+/aol/ip/update.html    /aol/ip/update         301
+/aol/ip/update/        /aol/ip/update         301
+/aol/ip/:name          /aol/ip/               200
+/aol/ip/:name/         /aol/ip/               200
 
-/hp/share          /hp/share          200
-/hp/share.html     /hp/share          301
-/hp/share/         /hp/share          301
-/hp/:name          /hp/               200
-/hp/:name/         /hp/               200
+/aol/hp/share          /aol/hp/share          200
+/aol/hp/share.html     /aol/hp/share          301
+/aol/hp/share/         /aol/hp/share          301
+/aol/hp/:name          /aol/hp/               200
+/aol/hp/:name/         /aol/hp/               200
 
-/sahaj/share       /sahaj/share       200
-/sahaj/share.html  /sahaj/share       301
-/sahaj/share/      /sahaj/share       301
-/sahaj/:name       /sahaj/            200
-/sahaj/:name/      /sahaj/            200
+/aol/sahaj/share       /aol/sahaj/share       200
+/aol/sahaj/share.html  /aol/sahaj/share       301
+/aol/sahaj/share/      /aol/sahaj/share       301
+/aol/sahaj/:name       /aol/sahaj/            200
+/aol/sahaj/:name/      /aol/sahaj/            200
 
-/youth/share       /youth/share       200
-/youth/share.html  /youth/share       301
-/youth/share/      /youth/share       301
-/youth/:name       /youth/            200
-/youth/:name/      /youth/            200
+/aol/youth/share       /aol/youth/share       200
+/aol/youth/share.html  /aol/youth/share       301
+/aol/youth/share/      /aol/youth/share       301
+/aol/youth/:name       /aol/youth/            200
+/aol/youth/:name/      /aol/youth/            200

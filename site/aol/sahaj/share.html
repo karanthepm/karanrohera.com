@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>WhatsApp message · Sahaj Samadhi Meditation</title>
+  <link rel="icon" href="/aol/shared/assets/aol-logo.png">
+  <link rel="stylesheet" href="/aol/shared/css/base.css">
+  <link rel="stylesheet" href="/aol/shared/css/sahaj.css">
+</head>
+<body class="sahaj">
+  <div class="page">
+    <span class="logo-plate shell-logo"><img src="/aol/shared/assets/aol-logo.png" alt="The Art of Living"></span>
+    <main id="app" class="share" aria-live="polite"><p class="loading">Loading…</p></main>
+    <footer>
+      <p class="credit">Photo: Howard Walsh / Unsplash</p>
+    </footer>
+    <noscript>
+      <p class="fallback">Turn on JavaScript to see the message.</p>
+    </noscript>
+  </div>
+  <script type="module">
+    import { startShare } from "/aol/shared/js/message.js";
+    startShare(document.getElementById("app"), "sahaj");
+  </script>
+</body>
+</html>

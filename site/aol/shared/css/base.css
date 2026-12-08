@@ -1,0 +1,93 @@
+/* Shared base: fonts, layout, list cards, slots, buttons, footer. Looks live in hp/sahaj/youth/cover.css. */
+@font-face { font-family: "Marcellus"; font-style: normal; font-weight: 400; font-display: swap; src: url("/aol/shared/assets/fonts/marcellus-400.woff2") format("woff2"); }
+@font-face { font-family: "Cormorant Garamond"; font-style: normal; font-weight: 500 700; font-display: swap; src: url("/aol/shared/assets/fonts/cormorant-garamond-variable.woff2") format("woff2"); }
+@font-face { font-family: "Baloo 2"; font-style: normal; font-weight: 500 800; font-display: swap; src: url("/aol/shared/assets/fonts/baloo-2-variable.woff2") format("woff2"); }
+
+* { box-sizing: border-box; }
+body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; line-height: 1.45; min-height: 100vh; }
+a { text-decoration: none; }
+.page { position: relative; max-width: 480px; margin: 0 auto; min-height: 100vh; }
+/* Logo is static in each shell; it floats over the top of the hero that JS renders into #app. */
+.shell-logo { position: absolute; top: 18px; left: 50%; transform: translateX(-50%); z-index: 1; }
+.shell-logo + main .hero { padding-top: 91px; }
+.loading { padding: 30px 18px; text-align: center; }
+.shell-logo + main .loading { padding-top: 100px; }
+
+.hero { position: relative; padding: 18px 18px 22px; text-align: center; background-size: cover; background-position: center; }
+.logo-plate { display: inline-block; background: rgba(255,255,255,.92); border-radius: 12px; padding: 6px 10px; width: 150px; }
+.logo-plate img { width: 100%; display: block; }
+.who { margin: 4px 0 0; font-size: .95rem; }
+.body { padding: 4px 18px 28px; }
+
+.when { margin: 16px 0 2px; font-weight: 700; font-size: 1.05rem; }
+.days { margin: 0; font-size: .92rem; }
+.pick-note { margin: 14px 0 0; font-size: .92rem; }
+.slot { border-radius: 16px; padding: 14px; margin: 14px 0 0; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.slot .time { font-size: 1.25rem; font-weight: 700; margin: 0; }
+.slot .lbl { font-size: .82rem; margin: 0; }
+.btn { display: inline-block; border-radius: 999px; padding: 10px 18px; font-weight: 700; font-size: .95rem; white-space: nowrap; }
+.btn.ghost, .youth .btn.ghost, .tile.youth .btn.ghost { background: #fff; color: #C8283A; border: 2px solid #C8283A; }
+.health { margin: 10px 0 0; font-size: .85rem; }
+.venue { margin: 18px 0 0; font-size: .95rem; }
+.venue strong { display: block; }
+.maplink { display: inline-block; margin-top: 6px; font-weight: 700; font-size: .9rem; }
+h4 { margin: 22px 0 8px; font-size: 1rem; }
+ul { margin: 0; padding-left: 20px; font-size: .93rem; }
+li { margin: 3px 0; }
+.doing { margin: 0; font-size: .93rem; }
+
+/* list page */
+.intro { margin: 10px 0 4px; font-size: .95rem; text-align: center; padding: 0 18px; }
+.prog { border-radius: 18px; padding: 14px; margin: 16px 18px; }
+.prog .when { margin: 0; }
+.prog .place { margin: 6px 0 0; font-size: .9rem; }
+.prog .times { margin: 10px 0 0; display: flex; flex-direction: column; gap: 8px; }
+.prog .row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-top: 8px; }
+.prog .row .time { font-weight: 700; margin: 0; }
+.prog .details { display: inline-block; margin-top: 10px; font-size: .88rem; font-weight: 700; }
+
+/* interest box (YES!+ / HPY, program page and cover) */
+.interest { margin-top: 14px; padding: 12px 14px; border: 1.5px dashed #0B6A69; border-radius: 12px; background: #EEF7F6; display: flex; gap: 12px; align-items: center; justify-content: space-between; }
+.interest p { margin: 0; font-size: .88rem; color: #0B3B3A; }
+/* title line ("Can't make these dates?") is bold, as in the mockup; a one-line box has no title */
+.interest p:first-child:not(:last-child) { font-weight: 700; }
+
+/* footer: phones and photo credit */
+.contact { margin: 22px 18px 0; padding-top: 14px; font-size: .95rem; }
+.contact a { font-weight: 700; }
+.contact[hidden] { display: none; }
+.credit { font-size: .82rem; opacity: .8; margin: 8px 18px 0; padding-bottom: 24px; }
+noscript .fallback { padding: 18px; text-align: center; }
+.body .contact { margin-left: 0; margin-right: 0; }
+
+/* Karan's own pages (share, update): content starts below the logo plate. */
+.share > .body, .share > .intro { padding-top: 91px; }
+.tool { padding: 91px 18px 28px; }
+.message-text { white-space: pre-wrap; font: inherit; }
+.actions { display: flex; gap: 10px; flex-wrap: wrap; margin: 16px 0; }
+
+/* Update page /aol/update (body class "up") */
+.up { background: #FFF6D9; color: #23255E; }
+.up h1 { font-family: "Marcellus", serif; font-weight: 400; font-size: 1.5rem; margin: 10px 0 6px; }
+.up h2 { font-size: 1.1rem; margin: 22px 0 8px; }
+.up h3 { margin: 0; font-size: 1rem; }
+.up .meta { margin: 4px 0 10px; font-size: .92rem; color: #4A4C7A; }
+.up .panel, .up .card { background: #fff; border-radius: 14px; padding: 14px; margin: 10px 0; box-shadow: 0 2px 10px rgba(35,37,94,.1); }
+.up .card.ended { opacity: .55; }
+.up .field { display: block; margin: 0 0 12px; }
+.up .field-label { display: block; font-size: .88rem; font-weight: 700; margin-bottom: 4px; }
+.up input[type="text"], .up input[type="password"], .up input[type="date"], .up select { width: 100%; font: inherit; padding: 9px 10px; border: 1.5px solid #B9BBD8; border-radius: 10px; background: #fff; color: inherit; }
+.up .check { display: block; margin: 0 0 12px; font-size: .92rem; }
+.up .btn { border: 0; cursor: pointer; font-family: inherit; }
+.up .btn.primary { background: #23255E; color: #fff; }
+.up .btn.outline { background: #fff; color: #23255E; border: 2px solid #23255E; padding: 8px 16px; }
+.up .btn.small { padding: 8px 14px; font-size: .88rem; }
+.up .btn[disabled] { opacity: .5; cursor: default; }
+.up .buttons { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.up .buttons.stacked { flex-direction: column; align-items: stretch; }
+.up .buttons.stacked .btn { text-align: center; padding: 14px 18px; }
+.up .status { margin: 10px 0 0; font-size: .92rem; }
+.up .status.error, .up .errors { color: #B3261E; }
+.up .status.ok { color: #0B6A69; }
+.up .errors { margin: 4px 0 12px; font-size: .9rem; }
+.up .settings > h2:first-child { margin-top: 0; }

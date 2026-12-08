@@ -1,16 +1,16 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { parseCsv, toConfig } from '../../site/ip/js/sheet.js';
-import { FIELDS } from '../../site/ip/js/settings.js';
-import { BATCH_COLUMNS } from '../../site/ip/js/settings.js';
-import { toBatches } from '../../site/ip/js/batches.js';
+import { parseCsv, toConfig } from '../../site/aol/ip/js/sheet.js';
+import { FIELDS } from '../../site/aol/ip/js/settings.js';
+import { BATCH_COLUMNS } from '../../site/aol/ip/js/settings.js';
+import { toBatches } from '../../site/aol/ip/js/batches.js';
 import {
   WIZARD_STEPS, warningsFor, cleanValues, callScript, changedValues, applyRecentSave,
   rowsToBatches, draftFrom, sourceChoices, canLeaveLookStep, suggestLastDay, saveBlocker, stepsFor, wizardMode,
-} from '../../site/ip/js/wizard.js';
+} from '../../site/aol/ip/js/wizard.js';
 
-const sampleText = readFileSync(new URL('../../site/ip/sample/sample-data.csv', import.meta.url), 'utf8');
+const sampleText = readFileSync(new URL('../../site/aol/ip/sample/sample-data.csv', import.meta.url), 'utf8');
 
 function valuesWith(overrides = {}) {
   const config = toConfig(parseCsv(sampleText));
@@ -118,7 +118,7 @@ test('applyRecentSave recomputes season and missing after overlay', () => {
 // ---- Version 1.1: batches in the wizard ----
 
 const v11Rows = () => {
-  const [headers, ...rows] = parseCsv(readFileSync(new URL('../../site/ip/sample/sample-data-v1.1.csv', import.meta.url), 'utf8'));
+  const [headers, ...rows] = parseCsv(readFileSync(new URL('../../site/aol/ip/sample/sample-data-v1.1.csv', import.meta.url), 'utf8'));
   return rows.map((r) => Object.fromEntries(headers.map((h, i) => [h, r[i]])));
 };
 
@@ -197,8 +197,8 @@ test('stepsFor leaves the look out of the first step for a new batch and adds th
 });
 
 // ---- Final review fixes ----
-import { withRecentBatch, lastDayAfterDatesChange } from '../../site/ip/js/wizard.js';
-import { pickShareBatch } from '../../site/ip/js/message.js';
+import { withRecentBatch, lastDayAfterDatesChange } from '../../site/aol/ip/js/wizard.js';
+import { pickShareBatch } from '../../site/aol/ip/js/message.js';
 
 test('withRecentBatch adds a just-created batch so the share page finds it before Google catches up', () => {
   const published = rowsToBatches(v11Rows());

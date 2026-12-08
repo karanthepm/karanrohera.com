@@ -4,9 +4,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
-import { BATCH_COLUMNS, RESERVED_NAMES as IP_RESERVED_NAMES } from '../../site/ip/js/settings.js';
-import { RESERVED_NAMES as UPDATE_RESERVED_NAMES } from '../../site/shared/js/update.js';
-import { PROGRAM_ORDER } from '../../site/shared/js/config.js';
+import { BATCH_COLUMNS, RESERVED_NAMES as IP_RESERVED_NAMES } from '../../site/aol/ip/js/settings.js';
+import { RESERVED_NAMES as UPDATE_RESERVED_NAMES } from '../../site/aol/shared/js/update.js';
+import { PROGRAM_ORDER } from '../../site/aol/shared/js/config.js';
 
 const CODE = readFileSync(new URL('../../apps-script/Code.gs', import.meta.url), 'utf8');
 const PASSCODE = 'test-passcode';

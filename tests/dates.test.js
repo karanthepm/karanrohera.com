@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { todayInIndia, datesText, daysText } from '../site/shared/js/dates.js';
+import { todayInIndia, datesText, daysText } from '../site/aol/shared/js/dates.js';
 
 test('datesText same month', () => {
   assert.equal(datesText('2026-12-24', '2026-12-27'), '24th to 27th December 2026');

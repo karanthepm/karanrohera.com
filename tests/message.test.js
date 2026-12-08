@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { FALLBACK_PHONES } from '../site/shared/js/config.js';
-import { buildMessage, whatsappUrl } from '../site/shared/js/message.js';
+import { FALLBACK_PHONES } from '../site/aol/shared/js/config.js';
+import { buildMessage, whatsappUrl } from '../site/aol/shared/js/message.js';
 
 const HP_BATCH = {
   program: 'hp', batch: 'dec-rohini', firstDay: '2026-12-24', lastDay: '2026-12-27',

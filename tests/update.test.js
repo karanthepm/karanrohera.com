@@ -3,9 +3,9 @@ import assert from 'node:assert/strict';
 import {
   BATCH_FIELDS, REQUIRED_FIELDS, batchErrors, draftFrom, changedValues, callScript, splitBatches,
   modeFor, programsBody, settingsBody, messageForRow,
-} from '../site/shared/js/update.js';
-import { toProgramBatches } from '../site/shared/js/programs.js';
-import { buildMessage } from '../site/shared/js/message.js';
+} from '../site/aol/shared/js/update.js';
+import { toProgramBatches } from '../site/aol/shared/js/programs.js';
+import { buildMessage } from '../site/aol/shared/js/message.js';
 
 const TODAY = '2026-12-08';
 

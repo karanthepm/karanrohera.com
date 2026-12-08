@@ -2,8 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   toProgramBatches, toSettings, isUpcoming, upcomingFor, nextFor, resolveProgramBatch, rowToBatch, batchParam,
-} from '../site/shared/js/programs.js';
-import { PROGRAMS } from '../site/shared/js/config.js';
+} from '../site/aol/shared/js/programs.js';
+import { PROGRAMS } from '../site/aol/shared/js/config.js';
 
 const HEADER = ['program', 'batch', 'ended', 'first_day', 'last_day', 'created_at', 'teachers', 'venue', 'maps_link',
   'slot1_label', 'slot1_time', 'slot1_link', 'slot2_label', 'slot2_time', 'slot2_link', 'phone_1', 'phone_2'];
@@ -62,7 +62,7 @@ test('slots: incomplete slot dropped', () => {
 test('a "youth" row is read as the youth program', () => {
   const b = batches(row({ program: 'youth', batch: 'y1' }));
   assert.equal(nextFor(b, 'youth', '2026-12-01').batch, 'y1');
-  assert.equal(PROGRAMS[b[0].program].path, '/youth/');
+  assert.equal(PROGRAMS[b[0].program].path, '/aol/youth/');
 });
 test('program value " HP " counts as hp', () => {
   assert.equal(batches(row({ program: ' HP ' }))[0].program, 'hp');
@@ -105,7 +105,7 @@ test("rowToBatch maps a script row object to the CSV path's batch", () => {
   };
   assert.deepEqual(rowToBatch(values), batches(row(values))[0]);
 });
-test('batchParam trims and lowercases ?batch=, as /ip does; absent stays null', () => {
+test('batchParam trims and lowercases ?batch=, as /aol/ip does; absent stays null', () => {
   assert.equal(batchParam(new URLSearchParams('batch=%20Dec-Rohini%20')), 'dec-rohini');
   assert.equal(batchParam(new URLSearchParams('batch=Dec%20Rohini')), 'dec-rohini');
   assert.equal(batchParam(new URLSearchParams('data=sample')), null);

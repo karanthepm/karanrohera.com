@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Happiness Program in Rohini, Delhi — upcoming dates, timings and registration.">
+  <title>Happiness Program · Art of Living</title>
+  <link rel="icon" href="/aol/shared/assets/aol-logo.png">
+  <link rel="stylesheet" href="/aol/shared/css/base.css">
+  <link rel="stylesheet" href="/aol/shared/css/hp.css">
+</head>
+<body class="hp">
+  <div class="page">
+    <span class="logo-plate shell-logo"><img src="/aol/shared/assets/aol-logo.png" alt="The Art of Living"></span>
+    <main id="app"><p class="loading">Loading…</p></main>
+    <footer>
+      <p id="fallback-contact" class="contact">Call <a href="tel:9716030423">9716030423</a> | <a href="tel:9818734540">9818734540</a></p>
+      <p class="credit">Photo: Zetong Li / Unsplash</p>
+    </footer>
+    <noscript>
+      <p class="fallback">Please call the numbers above to register.</p>
+    </noscript>
+  </div>
+  <script type="module">
+    import { startProgramPage } from "/aol/shared/js/program-page.js";
+    startProgramPage(document.getElementById("app"), "hp");
+  </script>
+</body>
+</html>

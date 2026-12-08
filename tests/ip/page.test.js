@@ -1,10 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { parseCsv, toConfig } from '../../site/ip/js/sheet.js';
-import { buildPageModel, toTel, isLink } from '../../site/ip/js/page.js';
+import { parseCsv, toConfig } from '../../site/aol/ip/js/sheet.js';
+import { buildPageModel, toTel, isLink } from '../../site/aol/ip/js/page.js';
 
-const sampleText = readFileSync(new URL('../../site/ip/sample/sample-data.csv', import.meta.url), 'utf8');
+const sampleText = readFileSync(new URL('../../site/aol/ip/sample/sample-data.csv', import.meta.url), 'utf8');
 
 function configWith(overrides = {}) {
   const rows = parseCsv(sampleText).map((r) => (r[0] in overrides ? [r[0], r[1], overrides[r[0]]] : r));
@@ -100,13 +100,13 @@ test('config without phone 1 or season title falls back so parents still get the
 });
 
 // ---- Version 1.1: one batch per page ----
-import { resolvePageModel } from '../../site/ip/js/page.js';
-import { toBatches, batchFromPath } from '../../site/ip/js/batches.js';
+import { resolvePageModel } from '../../site/aol/ip/js/page.js';
+import { toBatches, batchFromPath } from '../../site/aol/ip/js/batches.js';
 
-const v11Text = readFileSync(new URL('../../site/ip/sample/sample-data-v1.1.csv', import.meta.url), 'utf8');
+const v11Text = readFileSync(new URL('../../site/aol/ip/sample/sample-data-v1.1.csv', import.meta.url), 'utf8');
 const v11 = () => toBatches(parseCsv(v11Text));
-// The batch name a page at /ip/?<query> reads (the old ?batch= form; /ip/<name> is in links.test.js).
-const asked = (query = '') => batchFromPath('/ip/', query ? `?${query}` : '');
+// The batch name a page at /aol/ip/?<query> reads (the old ?batch= form; /aol/ip/<name> is in links.test.js).
+const asked = (query = '') => batchFromPath('/aol/ip/', query ? `?${query}` : '');
 const TODAY = '2026-12-07';
 
 test('no ?batch shows the featured batch', () => {
@@ -124,8 +124,8 @@ test('?batch=winter-rohini-2 shows that batch with its own season', () => {
   assert.equal(model.dates, '7th Jan to 10th Jan 2027');
 });
 
-test('a clean link /ip/<name> shows that batch', () => {
-  assert.equal(resolvePageModel(v11(), batchFromPath('/ip/winter-rohini-2', ''), TODAY).batchName, 'winter-rohini-2');
+test('a clean link /aol/ip/<name> shows that batch', () => {
+  assert.equal(resolvePageModel(v11(), batchFromPath('/aol/ip/winter-rohini-2', ''), TODAY).batchName, 'winter-rohini-2');
 });
 
 test('a link typed with capitals or spaces still finds the batch', () => {
