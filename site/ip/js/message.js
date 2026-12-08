@@ -73,7 +73,7 @@ function showStatus(root, text) {
   root.append(p);
 }
 
-// Browser entry for share.html. ?batch=<name> picks the batch (no name → the main-link batch).
+// Browser entry for /ip/share. ?batch=<name> picks the batch (no name → the main-link batch).
 // ?data=sample|sample11 reads a sample file.
 export async function startShare(root) {
   const params = new URLSearchParams(location.search);

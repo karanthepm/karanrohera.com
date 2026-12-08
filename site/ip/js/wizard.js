@@ -271,7 +271,7 @@ function writeRecentSave(batchName, values, { full = false } = {}) {
   }
 }
 
-// ---------- Browser UI for update.html ----------
+// ---------- Browser UI for /ip/update ----------
 
 const PASSCODE_KEY = 'ip-wizard-passcode';
 

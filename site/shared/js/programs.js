@@ -1,6 +1,6 @@
 import { isIsoDate } from './dates.js';
 
-// Columns read by header name, as Code.gs does (its PROGRAM_HEADERS / SETTINGS_HEADERS in the ip repo).
+// Columns read by header name, as Code.gs does (its PROGRAM_HEADERS / SETTINGS_HEADERS in apps-script/Code.gs).
 // A moved or extra column changes nothing; a missing one means the tab gives no data.
 const PROGRAM_HEADERS = ['program', 'batch', 'ended', 'first_day', 'last_day', 'created_at', 'teachers', 'venue',
   'maps_link', 'slot1_label', 'slot1_time', 'slot1_link', 'slot2_label', 'slot2_time', 'slot2_link', 'phone_1', 'phone_2'];
@@ -83,7 +83,7 @@ export function hasValidDates(b) {
   return isIsoDate(b.firstDay) && isIsoDate(b.lastDay) && b.firstDay <= b.lastDay;
 }
 
-// Twin of isProgramRunning_ in apps-script/Code.gs of the ip repo, but stricter: it also needs a valid
+// Twin of isProgramRunning_ in apps-script/Code.gs, but stricter: it also needs a valid
 // first_day (first <= last), so a hand-edited row with a broken first day is not shown publicly.
 export function isUpcoming(b, today) {
   return hasValidDates(b) && b.ended === '' && today <= b.lastDay;

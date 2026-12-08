@@ -1,4 +1,4 @@
-// DEV PREVIEW ONLY: a pretend save script for update.html?data=sample&mock=1, so the page can be
+// DEV PREVIEW ONLY: a pretend save script for /artofliving/update?data=sample&mock=1, so the page can be
 // clicked through without touching the real Sheet. Not linked from any page.
 // Passcode: anything except "wrong". Changes live in memory until the page reloads.
 // Same rules as apps-script/Code.gs, in a simpler form.

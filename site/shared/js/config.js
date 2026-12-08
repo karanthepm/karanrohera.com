@@ -9,7 +9,7 @@ export const INTUITION_CSV_URL =
 export const SAVE_URL =
   'https://script.google.com/macros/s/AKfycbz8cmJhdrFcrffhQ5iJXnjgzvx0vYq0dGbmMndKkW42CV8cs80x3sk6Q8_lIYwn-dnNLw/exec';
 
-// Relative, so it works on karanthepm.github.io now and on the custom domain once attached.
+// Relative, so it works on karanrohera.com and on the karanrohera.pages.dev copy alike.
 export const IP_BASE = '/ip';
 export const FALLBACK_PHONES = ['9716030423', '9818734540'];
 export const PLACE = 'Rohini, Delhi';

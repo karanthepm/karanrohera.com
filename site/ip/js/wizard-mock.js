@@ -1,4 +1,4 @@
-// DEV PREVIEW ONLY — a pretend save script for update.html?data=sample11&mock=1, so the wizard
+// DEV PREVIEW ONLY — a pretend save script for /ip/update?data=sample11&mock=1, so the wizard
 // can be clicked through without touching the real Sheet. Not linked from any page.
 // Passcode: anything except "wrong". Changes live in memory until the page reloads.
 // It follows the same rules as apps-script/Code.gs, in a simpler form.

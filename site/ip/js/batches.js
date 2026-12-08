@@ -78,7 +78,7 @@ export function resolveBatch(batches, name, today) {
   return { status: 'unknown' };
 }
 
-// Mirrored by featuredIntuition in shared/js/cover.js of the karanthepm.github.io repo: change both together.
+// Mirrored by featuredIntuition in site/shared/js/cover.js in this repo: change both together.
 export function featuredBatch(batches, today) {
   return newest(batches.filter((b) => b.showOnMain && isRunning(b, today)));
 }

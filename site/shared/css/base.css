@@ -66,7 +66,7 @@ noscript .fallback { padding: 18px; text-align: center; }
 .message-text { white-space: pre-wrap; font: inherit; }
 .actions { display: flex; gap: 10px; flex-wrap: wrap; margin: 16px 0; }
 
-/* Update page /artofliving/update.html (body class "up") */
+/* Update page /artofliving/update (body class "up") */
 .up { background: #FFF6D9; color: #23255E; }
 .up h1 { font-family: "Marcellus", serif; font-weight: 400; font-size: 1.5rem; margin: 10px 0 6px; }
 .up h2 { font-size: 1.1rem; margin: 22px 0 8px; }
