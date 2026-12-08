@@ -135,3 +135,12 @@ test('programs CSV fails → adult tiles coming soon, intuition unaffected', () 
   assert.equal(tile(m, 'hp').emptyText, 'New dates coming soon.');
   assert.equal(tile(m, 'intuition').button.text, 'See timings & register');
 });
+
+test('every tile links to its program page', () => {
+  const HREFS = ['/aol/ip', '/aol/hp/', '/aol/sahaj/', '/aol/youth/'];
+  const hrefs = (m) => m.tiles.map((t) => t.href);
+  const withBatches = batches(prow(), prow({ program: 'sahaj' }), prow({ program: 'youth' }));
+  assert.deepEqual(hrefs(buildCoverModel(intuition(irow()), withBatches, {}, TODAY)), HREFS, 'batch');
+  assert.deepEqual(hrefs(buildCoverModel(intuition(), [], {}, TODAY)), HREFS, 'empty');
+  assert.deepEqual(hrefs(buildCoverModel(null, null, {}, TODAY)), HREFS, 'sheet unreachable');
+});

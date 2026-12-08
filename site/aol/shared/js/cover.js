@@ -54,7 +54,7 @@ export function featuredIntuition(rows, today) {
 // ---- Model: pure, no DOM ----
 
 function intuitionTile(intuitionRows, today) {
-  const tile = { key: 'intuition', name: 'Intuition Process', forLine: 'Kids and teens, 5–18' };
+  const tile = { key: 'intuition', name: 'Intuition Process', forLine: 'Kids and teens, 5–18', href: IP_BASE };
   const featured = featuredIntuition(intuitionRows, today);
   // The cover drops a batch after its last day, like the adult tiles (/aol/ip's own pages keep the 15-day grace).
   const isOver = featured && isIsoDate(featured.lastDay) && today > featured.lastDay;
@@ -71,7 +71,7 @@ function intuitionTile(intuitionRows, today) {
 function adultTile(key, batches, settings, today) {
   const program = PROGRAMS[key];
   const { interestForm } = programSettings(key, settings);
-  const tile = { key, name: program.name, forLine: program.coverFor };
+  const tile = { key, name: program.name, forLine: program.coverFor, href: program.path };
   const next = nextFor(batches ?? [], key, today);
   if (next) {
     tile.dates = datesText(next.firstDay, next.lastDay);
@@ -107,7 +107,11 @@ const TILE_CLASS = { intuition: 'ip', hp: 'hp', sahaj: 'sahaj', youth: 'youth' }
 function renderTile(tile) {
   const box = el('div', `tile ${TILE_CLASS[tile.key]}`);
   const band = el('div', 'band');
-  band.append(el('p', 'name', tile.name), el('p', 'for', tile.forLine));
+  // Stretched link: the name's link covers the whole tile (see .tile-link in cover.css);
+  // the buttons and links inside sit above it and keep their own targets. No nested links.
+  const name = el('p', 'name');
+  name.append(link('tile-link', tile.name, tile.href, false));
+  band.append(name, el('p', 'for', tile.forLine));
   const inner = el('div', 'inner');
   if (tile.emptyText) {
     inner.append(el('p', 'empty', tile.emptyText));
