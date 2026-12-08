@@ -46,7 +46,7 @@ li { margin: 3px 0; }
 .prog .row .time { font-weight: 700; margin: 0; }
 .prog .details { display: inline-block; margin-top: 10px; font-size: .88rem; font-weight: 700; }
 
-/* interest box (YES!+ / HPY, program page and cover) */
+/* interest box: this teal is the YES!+ / HPY look; hp.css, sahaj.css and cover.css recolour it per program */
 .interest { margin-top: 14px; padding: 12px 14px; border: 1.5px dashed #0B6A69; border-radius: 12px; background: #EEF7F6; display: flex; gap: 12px; align-items: center; justify-content: space-between; }
 .interest p { margin: 0; font-size: .88rem; color: #0B3B3A; }
 /* title line ("Can't make these dates?") is bold, as in the mockup; a one-line box has no title */

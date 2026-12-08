@@ -11,5 +11,7 @@
 .sahaj .maplink, .sahaj .details { color: #3E3C8F; }
 .sahaj h4 { color: #3E3C8F; font-family: "Cormorant Garamond", serif; font-size: 1.25rem; font-weight: 700; }
 .sahaj .prog .row { border-top: 1px solid #DCD6F0; }
+.sahaj .interest { border-color: #3E3C8F; background: #F3F0FF; }
+.sahaj .interest p { color: #232846; }
 .sahaj .contact { border-top: 1px solid #DCD6F0; }
 .sahaj .contact a { color: #232846; }

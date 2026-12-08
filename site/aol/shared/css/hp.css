@@ -8,5 +8,7 @@
 .hp .btn { background: #23255E; color: #fff; }
 .hp .maplink, .hp h4, .hp .details { color: #B8480B; }
 .hp .prog .row { border-top: 1px solid #F6E3B0; }
+.hp .interest { border-color: #B8480B; background: #fff; }
+.hp .interest p { color: #23255E; }
 .hp .contact { border-top: 2px solid #F7C948; }
 .hp .contact a { color: #23255E; }

@@ -30,16 +30,22 @@
 .tile.ip .name { font-weight: 800; }
 .tile.ip .btn { background: #0B2A4A; }
 .tile.ip .more { color: #0B2A4A; }
+.tile.ip .interest { border-color: #0B2A4A; background: #E6F6FF; }
+.tile.ip .interest p { color: #0B2A4A; }
 
 .tile.hp .band { color: #fff; background-image: linear-gradient(180deg, rgba(200,90,10,.55), rgba(35,37,94,.55)), url("/aol/shared/assets/photos/hp-sunrise.jpg"); }
 .tile.hp .name { font-family: "Marcellus", serif; font-weight: 400; text-shadow: 0 1px 6px rgba(0,0,0,.4); }
 .tile.hp .btn { background: #23255E; }
 .tile.hp .more { color: #B8480B; }
+.tile.hp .interest { border-color: #B8480B; background: #FFF6D9; }
+.tile.hp .interest p { color: #23255E; }
 
 .tile.sahaj .band { color: #F3F0FF; background-image: linear-gradient(180deg, rgba(24,30,64,.6), rgba(24,30,64,.8)), url("/aol/shared/assets/photos/ssp-lake.jpg"); }
 .tile.sahaj .name { font-family: "Cormorant Garamond", serif; font-weight: 600; font-size: 1.55rem; }
 .tile.sahaj .btn { background: #3E3C8F; }
 .tile.sahaj .more { color: #3E3C8F; }
+.tile.sahaj .interest { border-color: #3E3C8F; background: #F3F0FF; }
+.tile.sahaj .interest p { color: #232846; }
 
 .tile.youth .band { color: #fff; background-image: linear-gradient(180deg, rgba(10,20,30,.25), rgba(10,20,30,.45)), url("/aol/shared/assets/photos/yesplus-curves.jpg"); }
 .tile.youth .name { font-family: "Baloo 2", sans-serif; font-weight: 800; font-size: 1.9rem; text-shadow: 3px 3px 0 #C8283A; }
