@@ -1,51 +1,66 @@
 import { isIsoDate } from './dates.js';
 
-const cell = (row, index) => (row[index] ?? '').trim();
+// Columns read by header name, as Code.gs does (its PROGRAM_HEADERS / SETTINGS_HEADERS in the ip repo).
+// A moved or extra column changes nothing; a missing one means the tab gives no data.
+const PROGRAM_HEADERS = ['program', 'batch', 'ended', 'first_day', 'last_day', 'created_at', 'teachers', 'venue',
+  'maps_link', 'slot1_label', 'slot1_time', 'slot1_link', 'slot2_label', 'slot2_time', 'slot2_link', 'phone_1', 'phone_2'];
+const SETTINGS_HEADERS = ['program', 'for_line', 'interest_form'];
 
-// Column order of the programs sheet (header row is skipped).
-const COL = {
-  program: 0, batch: 1, ended: 2, firstDay: 3, lastDay: 4, createdAt: 5, teachers: 6, venue: 7, mapsLink: 8,
-  slot1: 9, slot2: 12, phone1: 15, phone2: 16,
-};
+// CSV rows (header row first) → one object per row, keyed by the wanted headers. Null when a header is missing.
+function rowObjects(rows, wanted) {
+  const headers = (rows?.[0] ?? []).map((h) => h.trim());
+  if (!wanted.every((h) => headers.includes(h))) return null;
+  return rows.slice(1).map((row) => Object.fromEntries(wanted.map((h) => [h, row[headers.indexOf(h)] ?? ''])));
+}
 
-function slotAt(row, start) {
-  return { label: cell(row, start), time: cell(row, start + 1), link: cell(row, start + 2) };
+// One Programs row as an object keyed by header (a CSV row, or a row from the save script's list) → a batch.
+export function rowToBatch(row) {
+  const value = (key) => String(row[key] ?? '').trim();
+  const slot = (n) => ({ label: value(`slot${n}_label`), time: value(`slot${n}_time`), link: value(`slot${n}_link`) });
+  return {
+    program: value('program').toLowerCase(),
+    batch: value('batch'),
+    ended: value('ended'),
+    firstDay: value('first_day'),
+    lastDay: value('last_day'),
+    createdAt: value('created_at'),
+    teachers: value('teachers'),
+    venue: value('venue'),
+    mapsLink: value('maps_link'),
+    slots: [slot(1), slot(2)].filter((s) => s.time !== '' && s.link !== ''),
+    phones: [value('phone_1'), value('phone_2')].filter((p) => p !== ''),
+  };
 }
 
 export function toProgramBatches(rows) {
-  return rows.slice(1)
-    .filter((row) => cell(row, COL.program) !== '' && cell(row, COL.batch) !== '')
-    .map((row) => ({
-      program: cell(row, COL.program).toLowerCase(),
-      batch: cell(row, COL.batch),
-      ended: cell(row, COL.ended),
-      firstDay: cell(row, COL.firstDay),
-      lastDay: cell(row, COL.lastDay),
-      createdAt: cell(row, COL.createdAt),
-      teachers: cell(row, COL.teachers),
-      venue: cell(row, COL.venue),
-      mapsLink: cell(row, COL.mapsLink),
-      slots: [slotAt(row, COL.slot1), slotAt(row, COL.slot2)].filter((s) => s.time !== '' && s.link !== ''),
-      phones: [cell(row, COL.phone1), cell(row, COL.phone2)].filter((p) => p !== ''),
-    }));
+  return (rowObjects(rows, PROGRAM_HEADERS) ?? [])
+    .map(rowToBatch)
+    .filter((b) => b.program !== '' && b.batch !== '');
 }
 
 // A program appearing twice: the later row wins (the save script updates the last matching row).
 export function toSettings(rows) {
   const settings = {};
-  for (const row of rows.slice(1)) {
-    const program = cell(row, 0).toLowerCase();
+  for (const row of rowObjects(rows, SETTINGS_HEADERS) ?? []) {
+    const program = row.program.trim().toLowerCase();
     if (program === '') continue;
-    settings[program] = { forLine: cell(row, 1), interestForm: cell(row, 2) };
+    settings[program] = { forLine: row.for_line.trim(), interestForm: row.interest_form.trim() };
   }
   return settings;
+}
+
+// ?batch= as typed: trimmed, lowercased, spaces to dashes (as normaliseName in the ip repo). Null when absent.
+export function batchParam(params) {
+  const raw = params.get('batch');
+  return raw === null ? null : raw.trim().toLowerCase().replace(/\s+/g, '-');
 }
 
 export function hasValidDates(b) {
   return isIsoDate(b.firstDay) && isIsoDate(b.lastDay) && b.firstDay <= b.lastDay;
 }
 
-// Must stay in step with isUpcoming_ in apps-script/Code.gs of the ip repo.
+// Twin of isProgramRunning_ in apps-script/Code.gs of the ip repo, but stricter: it also needs a valid
+// first_day (first <= last), so a hand-edited row with a broken first day is not shown publicly.
 export function isUpcoming(b, today) {
   return hasValidDates(b) && b.ended === '' && today <= b.lastDay;
 }
