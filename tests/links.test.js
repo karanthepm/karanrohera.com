@@ -85,15 +85,16 @@ test('_redirects has a share line and a batch line for every program, explicit l
       return rules[at];
     };
     // Every real top-level file other than index.html needs its own lines above the placeholders,
-    // so a file added later without a rule fails here. A page needs two: the clean address serves
-    // it, and the old .html address (one segment, so :name would catch it) moves to the clean one.
+    // so a file added later without a rule fails here. A page needs two: the clean address rewrites
+    // to itself (pretty URLs then find <f>.html; a rewrite to <f>.html would loop on Cloudflare's 308),
+    // and the old .html address (one segment, so :name would catch it) moves to the clean one.
     const entries = readdirSync(site(p)).filter((f) => !f.startsWith('.'));
     const files = entries.filter((f) => f !== 'index.html' && statSync(site(`${p}/${f}`)).isFile());
     assert.ok(files.includes('share.html'), `${p} has a share page`);
     for (const file of files) {
       if (file.endsWith('.html')) {
         const clean = `/${p}/${file.slice(0, -'.html'.length)}`;
-        assert.deepEqual(lineAbove(clean), [clean, `/${p}/${file}`, '200'], `${clean} serves ${file}`);
+        assert.deepEqual(lineAbove(clean), [clean, clean, '200'], `${clean} rewrites to itself`);
         assert.deepEqual(lineAbove(`/${p}/${file}`), [`/${p}/${file}`, clean, '301'], `/${p}/${file} moves to ${clean}`);
       } else {
         assert.deepEqual(lineAbove(`/${p}/${file}`), [`/${p}/${file}`, `/${p}/${file}`, '200'], `/${p}/${file} serves itself`);
@@ -114,7 +115,9 @@ test('_redirects: no line points outside site/', () => {
       assert.ok(served.has(to), `${to} has its own 200 line`);
       continue;
     }
-    const target = to.endsWith('/') ? `${to.slice(1)}index.html` : to.slice(1);
+    // A clean page address is served from <f>.html by Cloudflare's pretty URLs.
+    const bare = to.slice(1);
+    const target = to.endsWith('/') ? `${bare}index.html` : existsSync(site(bare)) ? bare : `${bare}.html`;
     assert.ok(existsSync(site(target)), `${to} exists in site/`);
   }
 });
