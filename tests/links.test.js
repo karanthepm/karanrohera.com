@@ -59,12 +59,14 @@ const rules = readFileSync(site('_redirects'), 'utf8')
 
 const ruleText = (rule) => rule.join(' ');
 
-test('_redirects: every line is "<from> <to> 200", or a 301 from an old .html address to its clean form', () => {
+test('_redirects: every line is "<from> <to> 200", or a 301 from an old .html address or a trailing slash to its clean form', () => {
   for (const rule of rules) {
     assert.equal(rule.length, 3, ruleText(rule));
     const [from, to, status] = rule;
     if (status === '301') {
-      assert.ok(from.endsWith('.html') && to === from.slice(0, -'.html'.length), ruleText(rule));
+      const oldHtml = from.endsWith('.html') && to === from.slice(0, -'.html'.length);
+      const trailingSlash = from.endsWith('/') && !from.includes(':') && to === from.slice(0, -1);
+      assert.ok(oldHtml || trailingSlash, ruleText(rule));
     } else {
       assert.equal(status, '200', ruleText(rule));
     }
@@ -85,9 +87,10 @@ test('_redirects has a share line and a batch line for every program, explicit l
       return rules[at];
     };
     // Every real top-level file other than index.html needs its own lines above the placeholders,
-    // so a file added later without a rule fails here. A page needs two: the clean address rewrites
+    // so a file added later without a rule fails here. A page needs three: the clean address rewrites
     // to itself (pretty URLs then find <f>.html; a rewrite to <f>.html would loop on Cloudflare's 308),
-    // and the old .html address (one segment, so :name would catch it) moves to the clean one.
+    // and the old .html address and the address with a trailing slash (:name and :name/ would catch
+    // them) move to the clean one.
     const entries = readdirSync(site(p)).filter((f) => !f.startsWith('.'));
     const files = entries.filter((f) => f !== 'index.html' && statSync(site(`${p}/${f}`)).isFile());
     assert.ok(files.includes('share.html'), `${p} has a share page`);
@@ -96,6 +99,7 @@ test('_redirects has a share line and a batch line for every program, explicit l
         const clean = `/${p}/${file.slice(0, -'.html'.length)}`;
         assert.deepEqual(lineAbove(clean), [clean, clean, '200'], `${clean} rewrites to itself`);
         assert.deepEqual(lineAbove(`/${p}/${file}`), [`/${p}/${file}`, clean, '301'], `/${p}/${file} moves to ${clean}`);
+        assert.deepEqual(lineAbove(`${clean}/`), [`${clean}/`, clean, '301'], `${clean}/ moves to ${clean}`);
       } else {
         assert.deepEqual(lineAbove(`/${p}/${file}`), [`/${p}/${file}`, `/${p}/${file}`, '200'], `/${p}/${file} serves itself`);
       }

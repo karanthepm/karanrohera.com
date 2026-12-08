@@ -2,30 +2,36 @@
 # (a rewrite); 301 = send the browser to the right-hand address. First match wins. :name is one
 # path segment, so /hp/js/x.js or /ip/sample/x.csv never match.
 # Every real top-level file in a program folder other than index.html needs its own lines above
-# that folder's :name lines (tests/links.test.js checks this). A page needs two:
+# that folder's :name lines (tests/links.test.js checks this). A page needs three:
 # - the clean address rewrites to itself, and pretty URLs then serve <f>.html. Do not rewrite to
 #   <f>.html: pretty URLs strip the .html with a 308 back to the clean address, an endless loop
 #   (seen on pages.dev, 2026-12-08);
-# - the old .html address is one segment too, so without its own 301 it would fall into :name.
+# - the old .html address is one segment too, so without its own 301 it would fall into :name;
+# - the address with a trailing slash would fall into :name/, so it gets a 301 to the clean one.
 
 /ip/share          /ip/share          200
 /ip/share.html     /ip/share          301
+/ip/share/         /ip/share          301
 /ip/update         /ip/update         200
 /ip/update.html    /ip/update         301
+/ip/update/        /ip/update         301
 /ip/:name          /ip/               200
 /ip/:name/         /ip/               200
 
 /hp/share          /hp/share          200
 /hp/share.html     /hp/share          301
+/hp/share/         /hp/share          301
 /hp/:name          /hp/               200
 /hp/:name/         /hp/               200
 
 /sahaj/share       /sahaj/share       200
 /sahaj/share.html  /sahaj/share       301
+/sahaj/share/      /sahaj/share       301
 /sahaj/:name       /sahaj/            200
 /sahaj/:name/      /sahaj/            200
 
 /youth/share       /youth/share       200
 /youth/share.html  /youth/share       301
+/youth/share/      /youth/share       301
 /youth/:name       /youth/            200
 /youth/:name/      /youth/            200
