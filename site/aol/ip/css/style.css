@@ -98,6 +98,8 @@ body {
 .contact a { color: var(--text); }
 .teachers { margin: 0 0 4px; }
 .phones { margin: 0; }
+.crafted { margin: 24px 0 0; font-size: 0.82rem; opacity: 0.8; }
+.crafted .heart { color: #D4213D; }
 
 /* Seasonal decorations scattered down both sides, behind the content. */
 body { position: relative; overflow-x: hidden; }

@@ -52,16 +52,18 @@ li { margin: 3px 0; }
 /* title line ("Can't make these dates?") is bold, as in the mockup; a one-line box has no title */
 .interest p:first-child:not(:last-child) { font-weight: 700; }
 
-/* footer: phones and photo credit */
+/* footer: phones, then the "Crafted with ♥" line at the very bottom (public pages only) */
 .contact { margin: 22px 18px 0; padding-top: 14px; font-size: .95rem; }
 .contact a { font-weight: 700; }
 .contact[hidden] { display: none; }
-.credit { font-size: .82rem; opacity: .8; margin: 8px 18px 0; padding-bottom: 24px; }
+.crafted { font-size: .82rem; opacity: .8; text-align: center; margin: 18px 18px 0; padding-bottom: 24px; }
+.crafted .heart { color: #D4213D; }
 noscript .fallback { padding: 18px; text-align: center; }
 .body .contact { margin-left: 0; margin-right: 0; }
 
 /* Karan's own pages (share, update): content starts below the logo plate. */
 .share > .body, .share > .intro { padding-top: 91px; }
+.share { padding-bottom: 24px; }
 .tool { padding: 91px 18px 28px; }
 .message-text { white-space: pre-wrap; font: inherit; }
 .actions { display: flex; gap: 10px; flex-wrap: wrap; margin: 16px 0; }
