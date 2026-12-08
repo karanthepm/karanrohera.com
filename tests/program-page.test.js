@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { toProgramBatches } from '../shared/js/programs.js';
 import { FALLBACK_PHONES, INTEREST_FORM_URL, PROGRAMS } from '../shared/js/config.js';
@@ -155,4 +156,16 @@ test('safeHref blocks other schemes and protocol-relative links', () => {
     '//evil.example', '/\\evil.example', '/\t/evil.example']) {
     assert.equal(safeHref(bad), '#', bad);
   }
+});
+
+test('public pages have a meta description; share and update pages do not', () => {
+  const html = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
+  const names = { hp: PROGRAMS.hp.name, ssp: PROGRAMS.ssp.name, yesplus: PROGRAMS.yesplus.name };
+  for (const [dir, name] of Object.entries(names)) {
+    const match = html(`${dir}/index.html`).match(/<meta name="description" content="([^"]+)">/);
+    assert.ok(match && match[1].startsWith(`${name}`) && match[1].includes('Rohini, Delhi'), dir);
+    assert.ok(!html(`${dir}/share.html`).includes('name="description"'), `${dir}/share.html`);
+  }
+  assert.match(html('aolprograms/index.html'), /<meta name="description" content="Upcoming Art of Living programs in Rohini, Delhi/);
+  assert.ok(!html('aolprograms/update.html').includes('name="description"'));
 });
