@@ -676,7 +676,7 @@ export async function startWizard(root) {
     input.addEventListener('input', update);
     update();
     const note = flow.isNew
-      ? 'Parents get this link. It cannot be changed after saving.'
+      ? 'Parents get this link. You can change it later, but the old link then stops working.'
       : 'Parents get this link. If you change it, the old link stops working.';
     show(stepHeader(flow, 'Link name'), el('p', 'meta', note), panel, actions);
   }
