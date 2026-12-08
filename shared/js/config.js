@@ -9,7 +9,8 @@ export const INTUITION_CSV_URL =
 export const SAVE_URL =
   'https://script.google.com/macros/s/AKfycbz8cmJhdrFcrffhQ5iJXnjgzvx0vYq0dGbmMndKkW42CV8cs80x3sk6Q8_lIYwn-dnNLw/exec';
 
-export const IP_BASE = 'https://karanthepm.github.io/ip';
+// Relative, so it works on karanthepm.github.io now and on the custom domain once attached.
+export const IP_BASE = '/ip';
 export const FALLBACK_PHONES = ['9716030423', '9818734540'];
 export const PLACE = 'Rohini, Delhi';
 export const INTEREST_FORM_URL =

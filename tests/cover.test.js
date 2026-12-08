@@ -47,7 +47,8 @@ test('intuition tile links to the featured batch', () => {
   assert.equal(t.dates, '31st Dec 2026 to 3rd Jan 2027');
   assert.equal(t.venue, 'Mandir Hall, Sector 9, Rohini');
   assert.equal(t.groups, '3 age groups');
-  assert.deepEqual(t.button, { text: 'See timings & register', href: `${IP_BASE}/?batch=winter-rohini` });
+  assert.equal(IP_BASE, '/ip');
+  assert.deepEqual(t.button, { text: 'See timings & register', href: '/ip/?batch=winter-rohini' });
 });
 
 test('intuition: ended or past grace → coming soon', () => {
@@ -56,6 +57,25 @@ test('intuition: ended or past grace → coming soon', () => {
   assert.equal(featuredIntuition(intuition(irow()), '2027-01-18').batch, 'winter-rohini');
   assert.equal(featuredIntuition(intuition(irow()), '2027-01-19'), null);
   assert.equal(featuredIntuition(intuition(irow({ show_on_main: '' })), TODAY), null);
+});
+
+test('intuition tile: shown on its last day, coming soon the day after (no grace on the cover)', () => {
+  const onLastDay = tile(buildCoverModel(intuition(irow()), [], {}, '2027-01-03'), 'intuition');
+  assert.equal(onLastDay.dates, '31st Dec 2026 to 3rd Jan 2027');
+  assert.equal(onLastDay.emptyText, undefined);
+  const dayAfter = tile(buildCoverModel(intuition(irow({ last_day: '2027-01-02' })), [], {}, '2027-01-03'), 'intuition');
+  assert.equal(dayAfter.emptyText, 'New dates coming soon.');
+  assert.equal(dayAfter.button, undefined);
+  // A blank last day never ends by itself (ip's rule), so the tile stays.
+  assert.ok(tile(buildCoverModel(intuition(irow({ last_day: '' })), [], {}, '2030-01-01'), 'intuition').button);
+});
+
+test('intuition tile with blank dates still has its venue and button, not an empty tile', () => {
+  const t = tile(buildCoverModel(intuition(irow({ dates: '' })), [], {}, TODAY), 'intuition');
+  assert.equal(t.dates, '');
+  assert.equal(t.venue, 'Mandir Hall, Sector 9, Rohini');
+  assert.deepEqual(t.button, { text: 'See timings & register', href: '/ip/?batch=winter-rohini' });
+  assert.equal(t.emptyText, undefined);
 });
 
 test('intuition: blank or invalid last_day still running; newest created_at wins, later row wins a tie', () => {

@@ -2,7 +2,7 @@ import {
   PROGRAMS, PROGRAM_ORDER, PLACE, IP_BASE, FALLBACK_PHONES, INTEREST_FORM_URL,
   PROGRAMS_CSV_URL, SETTINGS_CSV_URL, INTUITION_CSV_URL,
 } from './config.js';
-import { datesText, addDays, todayInIndia } from './dates.js';
+import { datesText, addDays, todayInIndia, isIsoDate } from './dates.js';
 import { fetchRows } from './csv.js';
 import { toProgramBatches, toSettings, nextFor } from './programs.js';
 import {
@@ -23,7 +23,7 @@ function isRunning(batch, today) {
   return today <= addDays(batch.lastDay, GRACE_DAYS);
 }
 
-// Rows of the Intuition sheet tab (header row starts with "batch"). Null when unusable.
+// Rows of the Intuition sheet tab (header row starts with "batch"). Empty when unusable.
 function toIntuitionBatches(rows) {
   if (!rows || rows.length === 0 || (rows[0][0] ?? '').trim() !== 'batch') return [];
   const headers = rows[0].map((h) => h.trim());
@@ -48,7 +48,7 @@ export function featuredIntuition(rows, today) {
   const best = toIntuitionBatches(rows)
     .filter((b) => b.showOnMain && b.batch !== '' && isRunning(b, today))
     .reduce((acc, b) => (acc === null || b.createdAt >= acc.createdAt ? b : acc), null);
-  return best ? { batch: best.batch, dates: best.dates, venue: best.venue } : null;
+  return best ? { batch: best.batch, dates: best.dates, venue: best.venue, lastDay: best.lastDay } : null;
 }
 
 // ---- Model: pure, no DOM ----
@@ -56,7 +56,9 @@ export function featuredIntuition(rows, today) {
 function intuitionTile(intuitionRows, today) {
   const tile = { key: 'intuition', name: 'Intuition Process', forLine: 'Kids and teens, 5–18' };
   const featured = featuredIntuition(intuitionRows, today);
-  if (!featured) return { ...tile, emptyText: COMING_SOON };
+  // The cover drops a batch after its last day, like the adult tiles (/ip's own pages keep the 15-day grace).
+  const isOver = featured && isIsoDate(featured.lastDay) && today > featured.lastDay;
+  if (!featured || isOver) return { ...tile, emptyText: COMING_SOON };
   return {
     ...tile,
     dates: featured.dates,
@@ -83,11 +85,17 @@ function adultTile(key, batches, settings, today) {
   return tile;
 }
 
+// Safety net: a tile with nothing to show gets the coming-soon line, never an empty box.
+// (No tile kind reaches this today; the cover's phone line below the tiles is always there.)
+const hasContent = (tile) => Boolean(tile.dates || tile.button || tile.slots?.length || tile.emptyText || tile.interest);
+const orComingSoon = (tile) => (hasContent(tile) ? tile : { ...tile, emptyText: COMING_SOON });
+
 export function buildCoverModel(intuitionRows, batches, settings, today) {
+  const tiles = [intuitionTile(intuitionRows, today), ...PROGRAM_ORDER.map((k) => adultTile(k, batches, settings, today))];
   return {
     heading: 'Upcoming programs',
     place: PLACE,
-    tiles: [intuitionTile(intuitionRows, today), ...PROGRAM_ORDER.map((k) => adultTile(k, batches, settings, today))],
+    tiles: tiles.map(orComingSoon),
     phones: FALLBACK_PHONES,
   };
 }
@@ -101,11 +109,15 @@ function renderTile(tile) {
   const band = el('div', 'band');
   band.append(el('p', 'name', tile.name), el('p', 'for', tile.forLine));
   const inner = el('div', 'inner');
-  if (tile.dates) {
-    inner.append(el('p', 'when', tile.dates), el('p', 'where', tile.venue));
+  if (tile.emptyText) {
+    inner.append(el('p', 'empty', tile.emptyText));
+  } else {
+    if (tile.dates) inner.append(el('p', 'when', tile.dates));
+    if (tile.venue) inner.append(el('p', 'where', tile.venue));
     if (tile.button) {
       const row = el('div', 'row');
-      row.append(el('p', 'time', tile.groups), link('btn', tile.button.text, tile.button.href, true));
+      // Same tab, as the cover's other links to this site.
+      row.append(el('p', 'time', tile.groups), link('btn', tile.button.text, tile.button.href, false));
       inner.append(row);
     }
     for (const slot of tile.slots ?? []) {
@@ -114,8 +126,6 @@ function renderTile(tile) {
       inner.append(row);
     }
     if (tile.allLink) inner.append(link('more', tile.allLink.text, tile.allLink.href, false));
-  } else if (tile.emptyText) {
-    inner.append(el('p', 'empty', tile.emptyText));
   }
   if (tile.interest) inner.append(renderInterest(tile.interest));
   box.append(band, inner);
