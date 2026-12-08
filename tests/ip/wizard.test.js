@@ -7,7 +7,7 @@ import { BATCH_COLUMNS } from '../../site/ip/js/settings.js';
 import { toBatches } from '../../site/ip/js/batches.js';
 import {
   WIZARD_STEPS, warningsFor, cleanValues, callScript, changedValues, applyRecentSave,
-  rowsToBatches, draftFrom, sourceChoices, canLeaveLookStep, suggestLastDay, saveBlocker, stepsFor,
+  rowsToBatches, draftFrom, sourceChoices, canLeaveLookStep, suggestLastDay, saveBlocker, stepsFor, wizardMode,
 } from '../../site/ip/js/wizard.js';
 
 const sampleText = readFileSync(new URL('../../site/ip/sample/sample-data.csv', import.meta.url), 'utf8');
@@ -254,4 +254,16 @@ test('lastDayAfterDatesChange for a new batch suggests, or asks when unreadable'
   const unreadable = lastDayAfterDatesChange({ isNew: true, current: '2026-12-29', dates: 'tbc', today: '2026-12-07' });
   assert.equal(unreadable.value, '');
   assert.match(unreadable.hint, /Pick/);
+});
+
+test('wizardMode: sample data never reaches the real script', () => {
+  const mode = (q) => wizardMode(new URLSearchParams(q));
+  assert.equal(mode(''), 'real');
+  assert.equal(mode('mock=1'), 'real');
+  assert.equal(mode('data=sample11&mock=1'), 'mock');
+  assert.equal(mode('data=sample11'), 'blocked');
+  assert.equal(mode('data=sample11&mock=0'), 'blocked');
+  assert.equal(mode('data=sample&mock=1'), 'blocked');
+  assert.equal(mode('data=sample'), 'blocked');
+  assert.equal(mode('data='), 'blocked');
 });

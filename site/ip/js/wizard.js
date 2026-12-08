@@ -354,11 +354,24 @@ function remember(passcode, keep) {
 
 const SAMPLE_ROWS_URL = '/ip/sample/sample-data-v1.1.csv';
 
-// Browser entry. Dev preview only (not linked anywhere): ?data=sample11&mock=1 uses a pretend
-// save script over the sample file; add &today=YYYY-MM-DD to preview another day.
+// 'mock' = pretend script over the sample file; 'blocked' = any other data parameter (the real
+// script must never be called); 'real' = no data parameter. As modeFor in site/shared/js/update.js.
+export function wizardMode(params) {
+  if (!params.has('data')) return 'real';
+  return params.get('data') === 'sample11' && params.get('mock') === '1' ? 'mock' : 'blocked';
+}
+
+// Browser entry. No data parameter = the real save script. Dev preview only (not linked anywhere):
+// ?data=sample11&mock=1 uses a pretend save script over the sample file; add &today=YYYY-MM-DD to
+// preview another day. Any other data parameter is blocked, so sample data never reaches the real script.
 export async function startWizard(root) {
   const params = new URLSearchParams(location.search);
-  const mock = params.get('mock') === '1' && params.get('data') === 'sample11';
+  const mode = wizardMode(params);
+  if (mode === 'blocked') {
+    root.replaceChildren(el('p', 'status error', 'Sample data needs &mock=1 in the address.'));
+    return;
+  }
+  const mock = mode === 'mock';
   const today = mock && isIsoDate(params.get('today')) ? params.get('today') : todayInIndia();
   // The pages a mock run links to read the same sample file.
   const sampleData = mock ? 'data=sample11' : '';
